@@ -9,7 +9,7 @@ PHP=${PHP:-8.3}
 if [ -n "${BLESTA:-}" ]; then
   VENDORS=$BLESTA/vendors
 else
-  docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp -v "$PWD/tests:/app" composer:2 install --quiet --ignore-platform-reqs
+  docker run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp -v "$PWD/tests:/app" composer:2 install --quiet
   VENDORS=$PWD/tests/vendor
 fi
 NET=passkeys-test-$$

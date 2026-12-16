@@ -1,0 +1,4 @@
+rules:
+  # Suggests "$/..." for this repository's own reusable workflow; "./..." is the documented form
+  self-repository:
+    disable: true

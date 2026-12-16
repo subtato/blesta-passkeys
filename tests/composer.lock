@@ -1,0 +1,115 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "d893a7a3518065b32c545b7ca09e6731",
+    "packages": [
+        {
+            "name": "minphp/db",
+            "version": "2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/phillipsdata/minphp-db.git",
+                "reference": "e90a7af90938148b2e4cbba28175429ecc9a104d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/phillipsdata/minphp-db/zipball/e90a7af90938148b2e4cbba28175429ecc9a104d",
+                "reference": "e90a7af90938148b2e4cbba28175429ecc9a104d",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=5.3.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "~4.0",
+                "squizlabs/php_codesniffer": "~2.2"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Minphp\\Db\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Cody Phillips",
+                    "email": "therealclphillips@gmail.com"
+                }
+            ],
+            "description": "Database Connection Library",
+            "homepage": "http://github.com/phillipsdata/minphp-db",
+            "support": {
+                "issues": "https://github.com/phillipsdata/minphp-db/issues",
+                "source": "https://github.com/phillipsdata/minphp-db/tree/master"
+            },
+            "time": "2015-11-30T22:49:06+00:00",
+            "published-time": "2015-11-30T22:54:14+00:00"
+        },
+        {
+            "name": "minphp/record",
+            "version": "3.1.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/phillipsdata/minphp-record.git",
+                "reference": "e4f9e356d87d5b9acf12f08baf33914e2f36b761"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/phillipsdata/minphp-record/zipball/e4f9e356d87d5b9acf12f08baf33914e2f36b761",
+                "reference": "e4f9e356d87d5b9acf12f08baf33914e2f36b761",
+                "shasum": ""
+            },
+            "require": {
+                "minphp/db": "~2.0",
+                "php": ">=5.3.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "~4.0",
+                "squizlabs/php_codesniffer": "~2.2"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Minphp\\Record\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Cody Phillips",
+                    "email": "therealclphillips@gmail.com"
+                }
+            ],
+            "description": "Database Access Library",
+            "homepage": "http://github.com/phillipsdata/minphp-record",
+            "support": {
+                "issues": "https://github.com/phillipsdata/minphp-record/issues",
+                "source": "https://github.com/phillipsdata/minphp-record/tree/3.1.2"
+            },
+            "time": "2023-05-26T17:26:54+00:00",
+            "published-time": "2023-12-14T23:38:05+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {},
+    "platform-overrides": {
+        "php": "8.1"
+    },
+    "plugin-api-version": "2.11.0"
+}

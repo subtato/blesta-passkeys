@@ -43,10 +43,15 @@ Then install **Passkeys** under Settings > Plugins.
 ## Tests
 
 ```sh
-tests/run.sh                                  # needs Docker
-BLESTA=/path/to/unpacked/blesta tests/run.sh  # use Blesta's own database library
-npm install --no-save --prefix tests jsdom@26 && node tests/ui.js  # account form behaviour
+tests/run.sh                                  # PHP tests (needs Docker); PHP=8.1 tests/run.sh for another version
+BLESTA=/path/to/unpacked/blesta tests/run.sh  # with Blesta's own copy of its database library
+npm ci --prefix tests && node tests/ui.js     # browser script
+scripts/check-vendor.sh                       # vendor/WebAuthn is the unmodified upstream release
 ```
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for reporting a vulnerability and for what is checked on every change.
 
 ## Releasing
 

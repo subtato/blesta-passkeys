@@ -21,7 +21,7 @@ class PasskeyCeremony
 
     private $rp_id;
     private $origin;
-    private $webauthn;
+    private $name;
 
     /**
      * @param string $hostname The company's hostname. Never take this from the request.
@@ -31,7 +31,7 @@ class PasskeyCeremony
     {
         $this->rp_id = strtolower($hostname);
         $this->origin = 'https://' . $this->rp_id;
-        $this->webauthn = new WebAuthn($name, $this->rp_id, ['none'], true);
+        $this->name = $name;
     }
 
     public function rpId()
@@ -44,7 +44,8 @@ class PasskeyCeremony
      */
     public function registrationOptions($user_id, $username, array $exclude_ids)
     {
-        $args = $this->webauthn->getCreateArgs(
+        $webauthn = $this->webauthn();
+        $args = $webauthn->getCreateArgs(
             (string) $user_id,
             $username,
             $username,
@@ -55,7 +56,7 @@ class PasskeyCeremony
             $exclude_ids
         );
 
-        return [$args, $this->pending(['user_id' => (int) $user_id])];
+        return [$args, $this->pending($webauthn, ['user_id' => (int) $user_id])];
     }
 
     /**
@@ -71,7 +72,7 @@ class PasskeyCeremony
         }
         $this->checkOrigin($client_data);
 
-        $data = $this->webauthn->processCreate($client_data, $attestation, $challenge, true, true, false);
+        $data = $this->webauthn()->processCreate($client_data, $attestation, $challenge, true, true, false);
 
         return [
             'credential_id' => $data->credentialId,
@@ -86,9 +87,10 @@ class PasskeyCeremony
     public function loginOptions($portal)
     {
         // No credential list: the authenticator offers its own, so no usernames are disclosed
-        $args = $this->webauthn->getGetArgs([], self::TTL, true, true, true, true, true, true);
+        $webauthn = $this->webauthn();
+        $args = $webauthn->getGetArgs([], self::TTL, true, true, true, true, true, true);
 
-        return [$args, $this->pending(['portal' => $portal])];
+        return [$args, $this->pending($webauthn, ['portal' => $portal])];
     }
 
     /**
@@ -105,7 +107,8 @@ class PasskeyCeremony
             throw new WebAuthnException('user handle does not match the passkey');
         }
 
-        $this->webauthn->processGet(
+        $webauthn = $this->webauthn();
+        $webauthn->processGet(
             $client_data,
             $authenticator_data,
             $signature,
@@ -116,13 +119,21 @@ class PasskeyCeremony
             true
         );
 
-        return (int) $this->webauthn->getSignatureCounter();
+        return (int) $webauthn->getSignatureCounter();
     }
 
-    private function pending(array $extra)
+    /**
+     * A new instance each time: the library keeps one challenge per instance
+     */
+    private function webauthn()
+    {
+        return new WebAuthn($this->name, $this->rp_id, ['none'], true);
+    }
+
+    private function pending(WebAuthn $webauthn, array $extra)
     {
         return $extra + [
-            'challenge' => base64_encode($this->webauthn->getChallenge()->getBinaryString()),
+            'challenge' => base64_encode($webauthn->getChallenge()->getBinaryString()),
             'expires' => time() + self::TTL
         ];
     }

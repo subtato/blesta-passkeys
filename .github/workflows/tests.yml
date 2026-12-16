@@ -4,31 +4,48 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  test:
+  php:
+    name: PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.1', '8.2', '8.3']
+        php: ['8.1', '8.2', '8.3', '8.4']
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Lint and test
-        run: PHP=${{ matrix.php }} tests/run.sh
-  ui:
+        env:
+          PHP: ${{ matrix.php }}
+        run: tests/run.sh
+  browser:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
-      - name: Account form behaviour
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Browser script
         run: |
-          npm install --no-save --prefix tests jsdom@26
+          npm ci --prefix tests --ignore-scripts
           node tests/ui.js
   package:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build the release archive and check its layout
         run: |
           zip=$(scripts/package.sh)

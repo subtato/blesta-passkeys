@@ -31,8 +31,7 @@ class PasskeysManageController extends PasskeysController
     }
 
     /**
-     * Issues a registration challenge. A new passkey is a permanent way in, so a
-     * signed in session is not enough: the password (and one-time password) is asked again.
+     * Issues a registration challenge, once the password (and one-time password) is given again
      */
     public function options()
     {
@@ -40,70 +39,35 @@ class PasskeysManageController extends PasskeysController
             return $this->json(['error' => Language::_('PasskeysPlugin.!error.register', true)]);
         }
 
-        $user = $this->Users->get($this->Session->read('blesta_id'));
-        if (!$this->Users->validateUserLoginAttempts($user->id, $this->ipAddress())) {
-            return $this->json(['error' => Language::_('PasskeysPlugin.!error.attempts', true)]);
+        $result = $this->service()->registrationOptions(
+            $this->Users->get($this->Session->read('blesta_id')),
+            $this->post['password'] ?? null,
+            $this->post['otp'] ?? null,
+            $this->ipAddress()
+        );
+        if (isset($result['error'])) {
+            return $this->json(['error' => Language::_('PasskeysPlugin.!error.' . $result['error'], true)]);
         }
 
-        $password = $this->post['password'] ?? '';
-        $valid = is_string($password) && $password !== ''
-            && $this->Users->auth($user->username, ['username' => $user->username, 'password' => $password]);
-        if ($valid && $user->two_factor_mode !== 'none') {
-            $valid = $this->Users->validateOtp((string) ($this->post['otp'] ?? ''), $user);
-        }
-        if (!$valid) {
-            $this->logAttempt($user->id, 'failure');
-
-            return $this->json(['error' => Language::_('PasskeysPlugin.!error.credentials', true)]);
-        }
-
-        $ceremony = $this->ceremony();
-        $exclude = [];
-        foreach ($this->PasskeysCredentials->getAll($user->id, $ceremony->rpId()) as $passkey) {
-            $exclude[] = base64_decode($passkey->credential_id);
-        }
-        [$options, $pending] = $ceremony->registrationOptions($user->id, $user->username, $exclude);
-        $this->Session->write('passkeys_register', $pending);
-
-        return $this->json(['options' => $options]);
+        return $this->json(['options' => $result['options']]);
     }
 
     public function register()
     {
-        $failed = ['error' => Language::_('PasskeysPlugin.!error.register', true)];
-        if (!$this->validPost()) {
-            return $this->json($failed);
-        }
+        $stored = $this->validPost() && $this->service()->register(
+            $this->Session->read('blesta_id'),
+            $this->bytes(['client_data', 'attestation']),
+            $this->post['name'] ?? null,
+            Language::_('PasskeysPlugin.default_name', true)
+        );
 
-        $user_id = $this->Session->read('blesta_id');
-        $ceremony = $this->ceremony();
-        try {
-            $credential = $ceremony->verifyRegistration(
-                $this->takePending('passkeys_register'),
-                $user_id,
-                $this->post64('client_data'),
-                $this->post64('attestation')
-            );
-        } catch (Throwable $e) {
-            error_log('passkeys: registration refused for user ' . $user_id . ': ' . $e->getMessage());
-
-            return $this->json($failed);
-        }
-
-        if ($this->PasskeysCredentials->getByCredentialId($credential['credential_id'], $ceremony->rpId())) {
-            return $this->json($failed);
-        }
-        $name = trim((string) ($this->post['name'] ?? ''));
-        $name = $name === '' ? Language::_('PasskeysPlugin.default_name', true) : mb_substr($name, 0, 64);
-        $this->PasskeysCredentials->add($user_id, $ceremony->rpId(), $credential, $name);
-
-        return $this->json(['reload' => true]);
+        return $this->json($stored ? ['reload' => true] : ['error' => Language::_('PasskeysPlugin.!error.register', true)]);
     }
 
     public function delete()
     {
         if ($this->validPost()) {
-            $this->PasskeysCredentials->delete((int) ($this->post['id'] ?? 0), $this->Session->read('blesta_id'));
+            $this->service()->delete($this->post['id'] ?? 0, $this->Session->read('blesta_id'));
         }
 
         return $this->json(['reload' => true]);

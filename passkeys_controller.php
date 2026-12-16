@@ -13,6 +13,7 @@ class PasskeysController extends AppController
         Language::loadLang('passkeys_plugin', null, dirname(__FILE__) . DS . 'language' . DS);
         require_once dirname(__FILE__) . DS . 'lib' . DS . 'PasskeyCeremony.php';
         require_once dirname(__FILE__) . DS . 'lib' . DS . 'PasskeyAccess.php';
+        require_once dirname(__FILE__) . DS . 'lib' . DS . 'PasskeyService.php';
 
         $this->view->view = 'default';
         $this->orig_structure_view = $this->structure->view;
@@ -21,11 +22,26 @@ class PasskeysController extends AppController
         $this->uses(['Passkeys.PasskeysCredentials', 'Users', 'Logs']);
     }
 
-    protected function ceremony()
-    {
-        $company = Configure::get('Blesta.company');
+    private $service;
 
-        return new PasskeyCeremony($company->hostname, $company->name);
+    protected function service()
+    {
+        if (!$this->service) {
+            $this->uses(['Clients', 'ClientGroups', 'Staff', 'StaffGroups']);
+            $company = Configure::get('Blesta.company');
+            $this->service = new PasskeyService(
+                new PasskeyCeremony($company->hostname, $company->name),
+                $this->PasskeysCredentials,
+                $this->Users,
+                new PasskeyAccess($this->Users, $this->Clients, $this->ClientGroups, $this->Staff, $this->StaffGroups),
+                $this->Session,
+                function ($user_id, $result) {
+                    $this->logAttempt($user_id, $result);
+                }
+            );
+        }
+
+        return $this->service;
     }
 
     protected function ipAddress()
@@ -63,21 +79,17 @@ class PasskeysController extends AppController
         return false;
     }
 
-    protected function post64($name)
-    {
-        $value = $this->post[$name] ?? '';
-
-        return is_string($value) ? (string) base64_decode(strtr($value, '-_', '+/')) : '';
-    }
-
     /**
-     * Returns a session value and removes it, so each challenge is good for one attempt
+     * The named fields of the request, decoded from (URL-safe) base64
      */
-    protected function takePending($key)
+    protected function bytes(array $names)
     {
-        $pending = $this->Session->read($key);
-        $this->Session->clear($key);
+        $values = [];
+        foreach ($names as $name) {
+            $value = $this->post[$name] ?? '';
+            $values[$name] = is_string($value) ? (string) base64_decode(strtr($value, '-_', '+/'), true) : '';
+        }
 
-        return $pending;
+        return $values;
     }
 }

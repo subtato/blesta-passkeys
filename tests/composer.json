@@ -1,4 +1,4 @@
 {
     "require": {"minphp/record": "3.1.2"},
-    "config": {"lock": false}
+    "config": {"platform": {"php": "8.1"}}
 }

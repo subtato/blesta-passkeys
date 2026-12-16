@@ -3,7 +3,9 @@
 $root = getenv('PLUGIN');
 require $root . '/lib/PasskeyCeremony.php';
 require $root . '/lib/PasskeyAccess.php';
+require $root . '/lib/PasskeyService.php';
 
+ini_set('error_log', '/dev/null');   // the plugin logs every refusal
 $failures = 0;
 function check($label, $ok) { global $failures; echo ($ok ? 'ok   ' : 'FAIL ') . $label . "\n"; $failures += $ok ? 0 : 1; }
 function refused(callable $f) { try { $f(); return false; } catch (\lbuchs\WebAuthn\WebAuthnException $e) { return true; } }
@@ -93,9 +95,207 @@ check('inactive staff refused', access(null, 'inactive')->sessionFor(7, 'admin',
 check('staff without a group refused', access(null, 'active', [])->sessionFor(7, 'admin', 1) === false);
 check('deleted user refused', access('active', 'active')->sessionFor(9, 'admin', 1) === false);
 
+// Ceremony: more refusals, and the RP ID
+[, $reg2] = $c->registrationOptions(7, 'alice', []);
+check('registration: wrong origin refused', refused(function () use ($c, $reg2) { $c->verifyRegistration($reg2, 7, client('webauthn.create', $reg2, 'https://evil.example'), attestation(UP | UV)); }));
+check('registration: assertion type refused', refused(function () use ($c, $reg2) { $c->verifyRegistration($reg2, 7, client('webauthn.get', $reg2), attestation(UP | UV)); }));
+check('registration: expired challenge refused', refused(function () use ($c, $reg2) { $old = ['expires' => time() - 1] + $reg2; $c->verifyRegistration($old, 7, client('webauthn.create', $old), attestation(UP | UV)); }));
+check('registration: challenge from another ceremony refused', refused(function () use ($c, $reg, $reg2) { $c->verifyRegistration($reg2, 7, client('webauthn.create', $reg), attestation(UP | UV)); }));
+check('sign in: unusable stored key refused', refused(function () use ($login, $passkey) { $login(['passkey' => (object) (['public_key' => 'not a key'] + (array) $passkey)]); }));
+[, $l1] = $c->loginOptions('client');
+[, $l2] = $c->loginOptions('client');
+check('every challenge is new', $l1['challenge'] !== $l2['challenge'] && $reg['challenge'] !== $reg2['challenge'] && strlen(base64_decode($l1['challenge'])) === 32);
+check('RP ID is the lower-cased hostname', (new PasskeyCeremony('Billing.Example', 'T'))->rpId() === 'billing.example');
+
+// The flows, end to end, with fakes for Blesta's models and session
+class FakeSession {
+    public $data = []; public $regenerated = 0;
+    public function read($k) { return $this->data[$k] ?? ''; }
+    public function write($k, $v) { $this->data[$k] = $v; }
+    public function clear($k = null) { if ($k === null) { $this->data = []; } else { unset($this->data[$k]); } }
+    public function clearSessionCookie() { $this->regenerated++; }
+}
+class MemoryCredentials {
+    public $rows = []; private $next = 1;
+    public function getByCredentialId($id, $rp) { foreach ($this->rows as $r) { if ($r->raw === $id && $r->rp_id === $rp) return $r; } return false; }
+    public function getAll($user, $rp) { return array_values(array_filter($this->rows, function ($r) use ($user, $rp) { return $r->user_id == $user && $r->rp_id === $rp; })); }
+    public function add($user, $rp, array $c, $name) {
+        $this->rows[$this->next] = (object) ['id' => $this->next, 'user_id' => $user, 'rp_id' => $rp, 'raw' => $c['credential_id'],
+            'credential_id' => base64_encode($c['credential_id']), 'public_key' => $c['public_key'], 'sign_count' => $c['sign_count'], 'name' => $name, 'used' => 0];
+        $this->next++;
+    }
+    public function used($id, $count) { $this->rows[$id]->sign_count = $count; $this->rows[$id]->used++; }
+    public function delete($id, $user) { if (isset($this->rows[$id]) && $this->rows[$id]->user_id == $user) unset($this->rows[$id]); }
+}
+class FakeUsers {
+    public $throttled = false; public $calls = [];
+    public function validateUserLoginAttempts($id, $ip) { $this->calls[] = 'attempts'; return !$this->throttled; }
+    public function auth($username, array $vars) { $this->calls[] = 'auth'; return $vars['password'] === 'right'; }
+    public function validateOtp($otp, $user) { $this->calls[] = 'otp'; return $otp === '123456'; }
+}
+function flow($client_status = 'active', $staff_status = null) {
+    $f = (object) ['session' => new FakeSession(), 'creds' => new MemoryCredentials(), 'users' => new FakeUsers(), 'log' => []];
+    $f->service = new PasskeyService(new PasskeyCeremony('billing.example', 'Test'), $f->creds, $f->users,
+        access($client_status, $staff_status), $f->session, function ($user, $result) use ($f) { $f->log[] = "$user $result"; });
+    return $f;
+}
+$alice = (object) ['id' => 7, 'username' => 'alice', 'two_factor_mode' => 'none'];
+$alice_otp = (object) (['two_factor_mode' => 'totp'] + (array) $alice);
+function enrol($f, $user, $password = 'right', $otp = null, $as = 7) {
+    $options = $f->service->registrationOptions($user, $password, $otp, '192.0.2.1');
+    $pending = $f->session->data['passkeys_register'] ?? ['challenge' => base64_encode(random_bytes(32))];
+    $stored = $f->service->register($as, ['client_data' => client('webauthn.create', $pending), 'attestation' => attestation(UP | UV)], " Lap\x00top\n", 'Passkey');
+    return [$options, $stored];
+}
+function assertion($f, $portal = 'client', array $o = []) {
+    $f->service->loginOptions($portal);
+    $pending = $f->session->data['passkeys_login'] ?? ['challenge' => base64_encode(random_bytes(32))];
+    $client = client('webauthn.get', $pending, $o['origin'] ?? 'https://billing.example');
+    $auth = auth_data(UP | UV, 0);
+    return ['id' => $o['id'] ?? $GLOBALS['cred_id'], 'client_data' => $client, 'authenticator_data' => $auth,
+        'signature' => $o['signature'] ?? sign($auth, $client), 'user_handle' => '7'];
+}
+
+// Registration
+$f = flow();
+[$options, $added] = enrol($f, $alice);
+check('register: passkey stored', $added && count($f->creds->rows) === 1 && isset($options['options']));
+check('register: name cleaned', reset($f->creds->rows)->name === 'Lap top');
+check('register: challenge removed after use', !isset($f->session->data['passkeys_register']));
+$again = $f->service->registrationOptions($alice, 'right', null, '192.0.2.1');
+check('register: existing passkeys excluded from a new one', count($again['options']->publicKey->excludeCredentials) === 1);
+[, $added] = enrol($f, $alice);
+check('register: the same authenticator twice refused', !$added && count($f->creds->rows) === 1);
+$f = flow();
+[, $added] = enrol($f, $alice_otp, 'right', '123456');
+check('register: with password and one-time code', $added);
+
+foreach ([
+    'wrong password' => [$alice, 'wrong', null],
+    'empty password' => [$alice, '', null],
+    'password as an array' => [$alice, ['right'], null],
+    'one-time code missing' => [$alice_otp, 'right', null],
+    'one-time code wrong' => [$alice_otp, 'right', '000000'],
+    'one-time code as an array' => [$alice_otp, 'right', ['123456']],
+] as $label => [$user, $password, $otp]) {
+    $f = flow();
+    $result = $f->service->registrationOptions($user, $password, $otp, '192.0.2.1');
+    check("register: $label refused and counted", ($result['error'] ?? '') === 'credentials'
+        && !isset($f->session->data['passkeys_register']) && $f->log === ['7 failure']);
+}
+$f = flow();
+$f->users->throttled = true;
+$result = $f->service->registrationOptions($alice, 'right', null, '192.0.2.1');
+check('register: locked out user refused before the password is checked', ($result['error'] ?? '') === 'attempts' && !in_array('auth', $f->users->calls));
+$f = flow();
+check('register: without a challenge refused', !$f->service->register(7, ['client_data' => '{}', 'attestation' => ''], 'x', 'P') && !$f->creds->rows);
+[, $added] = enrol($f, $alice, 'right', null, 8);
+check('register: challenge issued to another user refused', !$added && !$f->creds->rows);
+$f = flow();
+$f->service->registrationOptions($alice, 'right', null, '192.0.2.1');
+$pending = $f->session->data['passkeys_register'];
+$response = ['client_data' => client('webauthn.create', $pending), 'attestation' => attestation(UP | UV)];
+$f->service->register(7, $response, 'a', 'P');
+check('register: replayed response refused', !$f->service->register(7, $response, 'a', 'P') && count($f->creds->rows) === 1);
+$id = array_key_first($f->creds->rows);
+$f->service->delete($id, 8);
+check("delete: another user's passkey kept", count($f->creds->rows) === 1);
+$f->service->delete($id, 7);
+check('delete: own passkey removed', !$f->creds->rows);
+
+// Sign in
+$f = flow();
+enrol($f, $alice);
+$f->session->data = ['blesta_forward_to' => '/client/invoices/', 'blesta_staff_id' => 2, 'blesta_step_up' => 9, 'blesta_auth' => 7];
+$result = $f->service->login(assertion($f), '192.0.2.1', 1);
+check('sign in: client signed in', $result === ['user_id' => 7, 'portal' => 'client', 'forward_to' => '/client/invoices/']);
+check('sign in: session holds the client and nothing else privileged', $f->session->data === ['blesta_id' => 7, 'blesta_company_id' => 1, 'blesta_client_id' => 3, 'ip' => '192.0.2.1']);
+check('sign in: session ID regenerated', $f->session->regenerated === 1);
+check('sign in: success logged and use recorded', $f->log === ['7 success'] && reset($f->creds->rows)->used === 1);
+
+$f = flow(null, 'active');
+enrol($f, $alice);
+$result = $f->service->login(assertion($f, 'admin'), '192.0.2.1', 1);
+check('sign in: staff signed in to the admin portal', ($result['portal'] ?? '') === 'admin' && $f->session->data['blesta_staff_id'] === 2);
+
+$f = flow();
+enrol($f, $alice);
+check('sign in: unknown portal gets no challenge', $f->service->loginOptions('staff') === null && !isset($f->session->data['passkeys_login']));
+$f->users->calls = [];
+check('sign in: without a challenge refused, nothing looked up', $f->service->login(assertion($f, 'staff'), 'ip', 1) === null && !$f->users->calls && !$f->log);
+$response = assertion($f);
+$f->service->login($response, 'ip', 1);
+$f->session->data = [];
+check('sign in: replayed response refused', $f->service->login($response, 'ip', 1) === null && !isset($f->session->data['blesta_id']));
+
+$cases = [
+    'unknown passkey' => [['id' => random_bytes(32)], false],
+    'bad signature' => [['signature' => random_bytes(72)], true],
+    'other origin' => [['origin' => 'https://evil.example'], true],
+];
+foreach ($cases as $label => [$o, $counted]) {
+    $f = flow();
+    enrol($f, $alice);
+    $result = $f->service->login(assertion($f, 'client', $o), 'ip', 1);
+    check("sign in: $label refused" . ($counted ? ' and counted' : ''), $result === null && !isset($f->session->data['blesta_id'])
+        && $f->log === ($counted ? ['7 failure'] : []));
+}
+$f = flow();
+enrol($f, $alice);
+$f->users->throttled = true;
+check('sign in: locked out user refused without checking the signature', $f->service->login(assertion($f), 'ip', 1) === null && !$f->log);
+$f = flow();
+enrol($f, $alice);
+$elsewhere = flow();
+$response = assertion($elsewhere);
+$f->service->loginOptions('client');
+check("sign in: response to another session's challenge refused", $f->service->login($response, 'ip', 1) === null && $f->log === ['7 failure']);
+$f = flow('active', null);
+enrol($f, $alice);
+check('sign in: client passkey at the admin portal refused', $f->service->login(assertion($f, 'admin'), 'ip', 1) === null
+    && !isset($f->session->data['blesta_id']) && !in_array('7 success', $f->log));
+$f = flow('inactive', null);
+enrol($f, $alice);
+check('sign in: suspended client refused', $f->service->login(assertion($f), 'ip', 1) === null && !isset($f->session->data['blesta_id']));
+
+// Random input never signs anyone in, and never escapes as an error
+set_error_handler(function ($no, $msg) { throw new ErrorException($msg, 0, $no); });
+$f = flow();
+enrol($f, $alice);
+$escaped = 0; $signed_in = 0;
+for ($i = 0; $i < 300; $i++) {
+    $junk = function () { $n = random_int(0, 300); return $n ? random_bytes($n) : ''; };
+    $response = ['id' => $i % 3 ? $GLOBALS['cred_id'] : $junk(), 'client_data' => $i % 2 ? $junk() : json_encode(['type' => 'webauthn.get', 'challenge' => b64u($junk()), 'origin' => 'https://billing.example']),
+        'authenticator_data' => $i % 5 ? $junk() : auth_data(UP | UV, 0), 'signature' => $junk(), 'user_handle' => $i % 7 ? '7' : [$junk()]];
+    $f->service->loginOptions('client');
+    try { $signed_in += $f->service->login($response, 'ip', 1) === null ? 0 : 1; } catch (Throwable $e) { $escaped++; }
+    try { $f->service->registrationOptions($alice, 'right', null, 'ip'); $f->service->register(7, ['client_data' => $junk(), 'attestation' => $junk()], $junk(), 'P'); } catch (Throwable $e) { $escaped++; }
+}
+restore_error_handler();
+check('fuzz: 300 random sign ins refused', $signed_in === 0 && !isset($f->session->data['blesta_id']));
+check('fuzz: no error escaped', $escaped === 0);
+check('fuzz: no passkey stored from random input', count($f->creds->rows) === 1);
+
+// Where sign in may send you
+foreach ([
+    ['/admin/clients/view/3/', '/admin/clients/view/3/'],
+    ['/admin/clients/?q=a#b', '/admin/clients/?q=a#b'],
+    ['', '/admin/'], [null, '/admin/'], [['/admin/x'], '/admin/'],
+    ['https://evil.example/admin/', '/admin/'], ['//evil.example/admin/', '/admin/'],
+    ['/admin//evil.example', '/admin/'], ['/admin\\evil.example', '/admin/'], ["/admin/\t/x", '/admin/'],
+    ['/client/invoices/', '/admin/'], ['/administrator/', '/admin/'], ['/admin/../client/', '/admin/'],
+    ['/admin/%2e%2e/client/', '/admin/'], ['javascript:alert(1)//admin/', '/admin/'], ['admin/x', '/admin/'],
+] as [$saved, $expected]) {
+    check('forward to ' . json_encode($saved) . ' gives ' . $expected, PasskeyService::forwardTo($saved, '/admin/') === $expected);
+}
+check('forward within an absolute base', PasskeyService::forwardTo('/admin/x/', 'https://billing.example/admin/') === '/admin/x/');
+foreach ([[" Work laptop ", 'Work laptop'], ["a\u{202E}b\x07", 'a b'], ['', 'D'], ["\n\t", 'D'], [str_repeat('é', 80), str_repeat('é', 64)], [['x'], 'D'], ["\xff\xfe", 'D']] as [$in, $out]) {
+    check('name ' . json_encode(is_string($in) ? mb_convert_encoding($in, 'UTF-8', 'UTF-8') : $in) . ' cleaned', PasskeyService::cleanName($in, 'D') === $out);
+}
+
 // The table and queries, with Blesta's own database library on a real MariaDB
 require getenv('VENDORS') . '/autoload.php';
-class Plugin { public $Input; }
+class Plugin { public $Input; public $Record; public $Users; public $PasskeysCredentials; public $Actions; }
 class AppModel { public $Record; }
 class Loader {
     public static function loadComponents($o, $c) { $o->Record = $GLOBALS['record']; }
