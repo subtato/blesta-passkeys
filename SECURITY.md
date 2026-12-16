@@ -33,7 +33,7 @@ On every push and pull request (see `.github/workflows`):
   flows with positive and negative cases (replay, other origins, lockout, wrong portal, missing one-time password,
   session fixation), redirect and name handling, randomly generated input, and the database queries on MariaDB
 - Browser script tests (jsdom), including that names are never treated as HTML
-- CodeQL (JavaScript, workflows), Semgrep (PHP, JavaScript, secrets), zizmor (workflow security)
+- CodeQL (JavaScript, workflows; extended queries, default setup), Semgrep (PHP, JavaScript, secrets), zizmor (workflow security)
 - `vendor/WebAuthn` compared byte for byte with the upstream release it claims to be
 - Dependency review on pull requests, `composer audit` and `npm audit`; Dependabot keeps actions and test
   dependencies current, and a weekly run reports a newer WebAuthn release

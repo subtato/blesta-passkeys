@@ -19,10 +19,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql
+          tools: composer:v2
+          coverage: none
+      - name: Database (the runner's MySQL)
+        run: |
+          sudo systemctl start mysql
+          mysql -h 127.0.0.1 -uroot -proot -e 'CREATE DATABASE test'
       - name: Lint and test
-        env:
-          PHP: ${{ matrix.php }}
-        run: tests/run.sh
+        run: |
+          composer install --working-dir=tests --no-interaction --no-progress
+          VENDORS=$PWD/tests/vendor DB_HOST=127.0.0.1 DB_PASS=root tests/check.sh
   browser:
     runs-on: ubuntu-latest
     permissions:

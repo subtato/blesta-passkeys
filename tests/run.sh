@@ -18,9 +18,6 @@ docker network create $NET >/dev/null
 docker run -d --name $NET-db --network $NET -e MARIADB_ROOT_PASSWORD=test -e MARIADB_DATABASE=test mariadb:11.4 >/dev/null
 for _ in $(seq 60); do docker exec $NET-db healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1 && break; sleep 2; done
 docker run --rm --network $NET -v "$PWD:/src:ro" -v "$VENDORS:/vendors:ro" \
-  -e PLUGIN=/src -e VENDORS=/vendors -e DB_HOST=$NET-db "php:$PHP-cli" bash -c '
+  -e VENDORS=/vendors -e DB_HOST=$NET-db "php:$PHP-cli" bash -c '
   docker-php-ext-install pdo_mysql >/dev/null 2>&1 || { echo "could not build pdo_mysql" >&2; exit 1; }
-  for f in $(find /src -path /src/tests/vendor -prune -o \( -name "*.php" -o -name "*.pdt" \) -print); do
-    php -l "$f" >/dev/null || exit 1
-  done
-  php /src/tests/passkeys.php'
+  /src/tests/check.sh'
