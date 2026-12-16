@@ -2,5 +2,5 @@
     "name": "blesta-passkeys-tests",
     "private": true,
     "description": "Browser script tests for the passkeys plugin",
-    "devDependencies": {"jsdom": "^26.1.0"}
+    "devDependencies": {"jsdom": "^31.0.1"}
 }
