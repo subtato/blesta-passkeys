@@ -3,10 +3,17 @@ on:
   push:
     branches: [main]
   pull_request:
+    # labeled and unlabeled: adding or removing automation-approved reruns the checks
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_call:
 permissions: {}
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize.yml
+    permissions:
+      contents: read
   versions:
+    needs: authorize
     name: PHP versions
     runs-on: ubuntu-latest
     permissions:
@@ -76,6 +83,7 @@ jobs:
           mysql -h 127.0.0.1 -uroot -proot -e 'CREATE DATABASE test'
       - name: Tests with line coverage
         run: |
+          set -o pipefail
           composer install --working-dir=tests --no-interaction --no-progress
           VENDORS=$PWD/tests/vendor DB_HOST=127.0.0.1 DB_PASS=root TESTS=coverage tests/check.sh | tee coverage.txt
           tail -1 coverage.txt >> "$GITHUB_STEP_SUMMARY"
@@ -84,7 +92,11 @@ jobs:
           file: tests/coverage.xml
           language: PHP
           label: code-coverage/php
+          # The 90% minimum is enforced by the step above. GitHub only accepts the upload once
+          # Code Quality is enabled for the repository (Settings > Code quality); until then it warns.
+          fail-on-error: false
   browser:
+    needs: authorize
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -100,6 +112,7 @@ jobs:
           npm ci --prefix tests --ignore-scripts
           node tests/ui.js
   package:
+    needs: authorize
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -121,7 +134,7 @@ jobs:
   gate:
     name: Tests
     if: always()
-    needs: [versions, php, coverage, browser, package]
+    needs: [authorize, versions, php, coverage, browser, package]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

@@ -1,5 +1,6 @@
 <?php
-// Runs tests/passkeys.php with line coverage (pcov or Xdebug) and writes tests/coverage.xml (Cobertura).
+// Runs tests/passkeys.php with line coverage (pcov or Xdebug), writes tests/coverage.xml (Cobertura)
+// and fails below MIN_COVERAGE percent (default 90).
 // Measured: the code that runs without Blesta. controllers/ and the *_controller.php files need Blesta's
 // framework to run, so they are not counted; they only check the CSRF token and hand over to PasskeyService.
 use SebastianBergmann\CodeCoverage\CodeCoverage;
@@ -20,6 +21,12 @@ register_shutdown_function(function () use ($coverage, $root) {
     file_put_contents("$root/tests/coverage.xml", (new Cobertura())->process($coverage));
     $lines = $coverage->getReport()->numberOfExecutableLines();
     $hit = $coverage->getReport()->numberOfExecutedLines();
-    printf("line coverage: %d of %d lines, %.1f%%\n", $hit, $lines, 100 * $hit / max(1, $lines));
+    $percent = 100 * $hit / max(1, $lines);
+    $minimum = (float) (getenv('MIN_COVERAGE') ?: 90);
+    printf("line coverage: %d of %d lines, %.1f%% (minimum %.0f%%)\n", $hit, $lines, $percent, $minimum);
+    if ($percent < $minimum) {
+        echo "FAIL line coverage is below the minimum\n";
+        exit(1);
+    }
 });
 require __DIR__ . '/passkeys.php';

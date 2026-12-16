@@ -39,5 +39,9 @@ On every push and pull request (see `.github/workflows`):
 - Dependency review on pull requests, `composer audit` and `npm audit`; Dependabot keeps actions and test
   dependencies current, and a weekly run reports a newer WebAuthn release
 
+Pull requests run the full suite once their author is a code owner (`.github/CODEOWNERS`) or a maintainer
+has added the `automation-approved` label since the last push; Semgrep and CodeQL, which only read the code,
+run on every pull request. Workflow runs from outside contributors also need a maintainer's approval.
+
 Each workflow ends in one gate job (`Tests`, `Security`) that passes only if all of its jobs did;
 those are the checks the `main` ruleset requires, and `scripts/check-gates.sh` keeps every job behind them.

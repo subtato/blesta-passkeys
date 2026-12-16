@@ -1,0 +1,2 @@
+# Code owners review every change, and their pull requests run CI without the automation-approved label
+* @subtato

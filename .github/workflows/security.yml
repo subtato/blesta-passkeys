@@ -3,12 +3,20 @@ on:
   push:
     branches: [main]
   pull_request:
+    # labeled and unlabeled: adding or removing automation-approved reruns the checks
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   schedule:
     - cron: '17 6 * * 1'
   workflow_dispatch:
 permissions: {}
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize.yml
+    permissions:
+      contents: read
   semgrep:
+    # Not behind authorize: it only reads the code, never runs it, and the ruleset needs its
+    # "Semgrep OSS" code scanning results on every pull request (as CodeQL's default setup does)
     # CodeQL (JavaScript, workflows) runs as the repository's default setup; it has no PHP support.
     # Semgrep covers the PHP, the browser script and the vendored library
     runs-on: ubuntu-latest
@@ -35,6 +43,7 @@ jobs:
           sarif_file: semgrep.sarif
           category: semgrep
   workflows:
+    needs: authorize
     # zizmor: unsafe patterns in these GitHub Actions workflows
     runs-on: ubuntu-latest
     permissions:
@@ -48,6 +57,7 @@ jobs:
       - name: Every job is behind its workflow's required check
         run: scripts/check-gates.sh
   dependencies:
+    needs: authorize
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -65,6 +75,7 @@ jobs:
           composer audit --locked --working-dir=tests
           npm audit --prefix tests
   dependency-review:
+    needs: authorize
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -78,7 +89,7 @@ jobs:
   gate:
     name: Security
     if: always()
-    needs: [semgrep, workflows, dependencies, dependency-review]
+    needs: [authorize, semgrep, workflows, dependencies, dependency-review]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
