@@ -1,0 +1,28 @@
+name: Auto-approve
+# Approves pull requests that subtato opened and last pushed to: the approval the ruleset requires,
+# without a second person. The pusher is checked rather than commit authors, which anyone can set.
+# A push by anyone else gets no approval (and dismisses the previous one, per the ruleset).
+# Needs the repository setting that allows GitHub Actions to approve pull requests.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions: {}
+jobs:
+  approve:
+    name: Auto-approve
+    if: >-
+      github.event.pull_request.user.login == 'subtato'
+      && github.event.sender.login == 'subtato'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Approve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr review "$PR" --approve --body "Approved automatically: opened by and last pushed by subtato (commit $SHA)."
