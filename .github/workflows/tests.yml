@@ -17,8 +17,14 @@ jobs:
       - uses: actions/checkout@v7
       - name: Lint and test
         run: PHP=${{ matrix.php }} tests/run.sh
-      - name: Check the browser script
-        run: node --check views/default/passkeys.js
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Account form behaviour
+        run: |
+          npm install --no-save --prefix tests jsdom@26
+          node tests/ui.js
   package:
     runs-on: ubuntu-latest
     steps:

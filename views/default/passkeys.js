@@ -71,17 +71,78 @@
         return;
     }
 
-    var form = document.getElementById('passkeys-add');
-    var output = form.querySelector('[data-passkey-error]');
-    form.addEventListener('submit', function (event) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
+    var text = config.text;
+    var select = document.querySelector('select#two_factor_mode');
+    var anchor = select ? select.closest('.mb-3') : document.getElementById('two_factor_options');
+    if (!anchor) {
+        return;
+    }
+
+    // Names are typed by users, so only ever set them as text
+    function element(tag, className, content) {
+        var node = document.createElement(tag);
+        node.className = className;
+        if (content) {
+            node.textContent = content;
+        }
+        return node;
+    }
+    // These inputs have no name, so saving the surrounding account form never sends them
+    function field(label, type, autocomplete) {
+        var wrapper = element('div', 'mb-3 form-group');
+        var input = element('input', 'form-control');
+        input.type = type;
+        input.autocomplete = autocomplete;
+        input.id = 'passkey-' + autocomplete;
+        var caption = element('label', 'form-label', label);
+        caption.htmlFor = input.id;
+        wrapper.append(caption, input);
+        panel.appendChild(wrapper);
+        return input;
+    }
+    function reload() {
+        sessionStorage.setItem('passkeys-open', '1');
+        window.location.reload();
+    }
+
+    var panel = element('div', 'mb-3');
+    panel.id = 'passkeys-panel';
+    panel.appendChild(element('p', '', text.intro));
+    config.passkeys.forEach(function (passkey) {
+        var row = element('div', 'd-flex align-items-center mb-2');
+        var remove = element('button', 'btn btn-sm btn-danger ml-auto ms-auto', text.delete);
+        remove.type = 'button';
+        remove.addEventListener('click', function () {
+            post('delete', {id: passkey.id}).then(reload).catch(function (e) {
+                output.textContent = message(e);
+            });
+        });
+        row.append(element('span', '', passkey.name + ' (' + text.added + ' ' + passkey.added + ', '
+            + text.last_used + ' ' + (passkey.last_used || text.never) + ')'), remove);
+        panel.appendChild(row);
+    });
+    var name = field(text.name_field, 'text', 'off');
+    name.maxLength = 64;
+    var password = field(text.password, 'password', 'current-password');
+    var otp = config.otp ? field(text.otp, 'text', 'one-time-code') : null;
+    var output = element('p', 'text-danger');
+    output.setAttribute('role', 'alert');
+    var add = element('button', 'btn btn-primary', text.add);
+    add.type = 'button';
+    panel.append(output, add);
+    anchor.after(panel);
+
+    // Enter here means "add the passkey", not "save the account form"
+    panel.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
+            event.preventDefault();
+            add.click();
+        }
+    });
+    add.addEventListener('click', function () {
         output.textContent = '';
-        var otp = form.querySelector('[name="otp"]');
-        post('options', {
-            password: form.querySelector('[name="password"]').value,
-            otp: otp ? otp.value : ''
-        }).then(function (result) {
+        add.disabled = true;
+        post('options', {password: password.value, otp: otp ? otp.value : ''}).then(function (result) {
             var options = result.options.publicKey;
             options.challenge = decode(options.challenge);
             options.user.id = decode(options.user.id);
@@ -89,21 +150,41 @@
             return navigator.credentials.create({publicKey: options});
         }).then(function (credential) {
             return post('register', {
-                name: form.querySelector('[name="name"]').value,
+                name: name.value,
                 client_data: encode(credential.response.clientDataJSON),
                 attestation: encode(credential.response.attestationObject)
             });
-        }).then(function () {
-            window.location.reload();
-        }).catch(function (e) {
+        }).then(reload).catch(function (e) {
             output.textContent = message(e);
+            add.disabled = false;
         });
     });
-    document.querySelectorAll('[data-passkey-delete]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            post('delete', {id: button.getAttribute('data-passkey-delete')}).then(function () {
-                window.location.reload();
-            });
-        });
-    });
+
+    var reopen = sessionStorage.getItem('passkeys-open');
+    sessionStorage.removeItem('passkeys-open');
+    if (!select) {
+        // The client portal has a checkbox rather than a list: the panel is always shown
+        panel.prepend(element('h4', 'mt-1', text.option));
+        return;
+    }
+
+    // "Passkey" is a view in this list, not a mode Blesta can save: the saved mode is put back on submit
+    var saved = select.value;
+    var choice = element('option', '', text.option);
+    choice.value = 'passkey';
+    select.appendChild(choice);
+    function show() {
+        panel.style.display = select.value === 'passkey' ? '' : 'none';
+    }
+    select.addEventListener('change', show);
+    document.addEventListener('submit', function (event) {
+        if (event.target === select.form && select.value === 'passkey') {
+            select.value = saved;
+        }
+    }, true);
+    if (reopen) {
+        select.value = 'passkey';
+        select.dispatchEvent(new Event('change'));
+    }
+    show();
 })();

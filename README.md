@@ -9,7 +9,7 @@ Sign in to the Blesta client and staff portals with a passkey (WebAuthn).
 ## What it does
 
 - Adds "Sign in with a passkey" to the client and staff login pages.
-- Adds a "Passkeys" page to both portals for adding and removing your own passkeys.
+- Adds passkey setup to the Two Factor Authentication part of your account form, in both portals.
 - A passkey replaces the password **and** the one-time password, so user verification (fingerprint, face or PIN)
   is always required. Password login is unchanged.
 - Adding a passkey asks for the current password (and one-time password, if enabled) again.
@@ -35,8 +35,8 @@ Then install **Passkeys** under Settings > Plugins.
 
 - Blesta has no hook for other sign-in methods, so the plugin builds the session itself, mirroring Blesta's own
   login (`lib/PasskeyAccess.php`, `controllers/main.php`). Recheck it after upgrading Blesta.
-- Changing or resetting a password does **not** remove passkeys. If an account is compromised, remove them on the
-  Passkeys page (or delete the user's rows from the `passkeys` table).
+- Changing or resetting a password does **not** remove passkeys. If an account is compromised, remove them in your
+  account settings (or delete the user's rows from the `passkeys` table).
 - No email is sent when a passkey is added.
 - Login captchas do not apply to passkey sign-in. Failed attempts count toward Blesta's login lockout.
 
@@ -45,6 +45,7 @@ Then install **Passkeys** under Settings > Plugins.
 ```sh
 tests/run.sh                                  # needs Docker
 BLESTA=/path/to/unpacked/blesta tests/run.sh  # use Blesta's own database library
+npm install --no-save --prefix tests jsdom@26 && node tests/ui.js  # account form behaviour
 ```
 
 ## Releasing

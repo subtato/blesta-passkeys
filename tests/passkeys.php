@@ -97,7 +97,15 @@ check('deleted user refused', access('active', 'active')->sessionFor(9, 'admin',
 require getenv('VENDORS') . '/autoload.php';
 class Plugin { public $Input; }
 class AppModel { public $Record; }
-class Loader { public static function loadComponents($o, $c) { $o->Record = $GLOBALS['record']; } }
+class Loader {
+    public static function loadComponents($o, $c) { $o->Record = $GLOBALS['record']; }
+    public static function loadModels($o, $m) {
+        $o->Users = new Fake(['get' => function () { return (object) ['two_factor_mode' => 'totp']; }]);
+        $o->PasskeysCredentials = new Fake(['getAll' => function () {
+            return [(object) ['id' => '4', 'name' => '</script><b>', 'date_added' => '2026-01-02 03:04:05', 'date_last_used' => null]];
+        }]);
+    }
+}
 $GLOBALS['record'] = new \Minphp\Record\Record(['driver' => 'mysql', 'host' => getenv('DB_HOST'), 'database' => 'test', 'user' => 'root', 'pass' => 'test', 'options' => []]);
 $GLOBALS['record']->setFetchMode(PDO::FETCH_OBJ);
 require $root . '/passkeys_plugin.php';
@@ -117,6 +125,37 @@ $m->delete($row->id, 7);
 check('owner can delete it', count($m->getAll(7, 'billing.example')) === 0);
 (new ReflectionClass('PasskeysPlugin'))->newInstanceWithoutConstructor()->uninstall(1, true);
 check('uninstall drops the table', !$GLOBALS['record']->query("SHOW TABLES LIKE 'passkeys'")->fetch());
+
+// Which pages get the script, and for whom
+eval('namespace Blesta\Core\Util\Events\Common; interface EventInterface {}');
+class Event implements \Blesta\Core\Util\Events\Common\EventInterface {
+    private $params; private $value = [];
+    public function __construct(array $params) { $this->params = $params; }
+    public function getParams() { return $this->params; }
+    public function getReturnValue() { return $this->value; }
+    public function setReturnValue($value) { $this->value = $value; }
+}
+class Configure { public static function get($k) { return ['Route.admin' => 'admin', 'Route.client' => 'client', 'Blesta.company' => (object) ['hostname' => 'billing.example']][$k]; } }
+class Language { public static function _($k) { return $k; } }
+define('WEBDIR', '/');
+define('DS', '/');
+$plugin = (new ReflectionClass('PasskeysPlugin'))->newInstanceWithoutConstructor();
+$page = function ($controller, $action, array $session, $in_plugin = null) use ($plugin) {
+    $_SESSION = $session;
+    $event = new Event(['controller' => $controller, 'action' => $action, 'plugin' => $in_plugin]);
+    $plugin->addToPage($event);
+    return $event->getReturnValue()['body_end'][0] ?? null;
+};
+$staff = ['blesta_id' => 7, 'blesta_staff_id' => 2];
+$client = ['blesta_id' => 7, 'blesta_client_id' => 3];
+check('login pages get the button', $page('admin_login', null, []) && $page('client_login', 'index', []));
+check('staff account form gets setup', strpos((string) $page('admin_myinfo', null, $staff), '"mode":"settings","portal":"admin"') !== false);
+check('client account form gets setup', strpos((string) $page('client_main', 'edit', $client), '"mode":"settings","portal":"client"') !== false);
+check('passkey names cannot end the script', substr_count($page('admin_myinfo', null, $staff), '</script>') === 1);
+check('nothing when signed out', !$page('admin_myinfo', null, []) && !$page('client_main', 'edit', []));
+check('nothing for staff viewing as a client', !$page('client_main', 'edit', $staff + $client));
+check('nothing on other pages', !$page('client_main', 'index', $client) && !$page('admin_myinfo', 'recent', $staff));
+check('nothing on plugin pages', !$page('admin_login', 'index', [], 'other'));
 
 echo $failures ? "$failures FAILED\n" : "all passed\n";
 exit($failures ? 1 : 0);

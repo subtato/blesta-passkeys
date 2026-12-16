@@ -3,7 +3,8 @@ PASSKEYS FOR BLESTA
 Sign in to the Blesta client and staff portals with a passkey (WebAuthn).
 
 - Adds "Sign in with a passkey" to the client and staff login pages.
-- Adds a "Passkeys" page to both portals for adding and removing your own passkeys.
+- Adds passkey setup to the Two Factor Authentication part of your account form,
+  in both portals.
 - A passkey replaces the password and the one-time password, so user verification
   (fingerprint, face or PIN) is always required. Password login is unchanged.
 

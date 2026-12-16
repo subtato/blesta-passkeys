@@ -48,56 +48,114 @@ class PasskeysPlugin extends Plugin
         }
     }
 
-    public function getActions()
+    /**
+     * 1.0 had its own page in the menus; setup now lives in the two factor forms
+     */
+    public function upgrade($current_version, $plugin_id)
     {
-        return [
-            [
-                'action' => 'nav_primary_client',
-                'uri' => 'plugin/passkeys/client_main/',
-                'name' => 'PasskeysPlugin.nav'
-            ],
-            [
-                'action' => 'nav_primary_staff',
-                'uri' => 'plugin/passkeys/admin_main/',
-                'name' => 'PasskeysPlugin.nav'
-            ]
-        ];
+        if (version_compare($current_version, '1.1.0', '<')) {
+            Loader::loadModels($this, ['Actions']);
+            $this->Actions->delete($plugin_id);
+        }
     }
 
     public function getEvents()
     {
         return [
-            ['event' => 'AppController.structure', 'callback' => ['this', 'addLoginButton']],
+            ['event' => 'AppController.structure', 'callback' => ['this', 'addToPage']],
             ['event' => 'Users.delete', 'callback' => ['this', 'deleteUserPasskeys']]
         ];
     }
 
     /**
-     * Adds the "Sign in with a passkey" button to the two login pages
+     * Adds the sign in button to the login pages, and passkey setup to the two factor
+     * authentication part of each portal's account form
      */
-    public function addLoginButton(EventInterface $event)
+    public function addToPage(EventInterface $event)
     {
         $params = $event->getParams();
-        $controller = str_replace('_', '', strtolower($params['controller'] ?? ''));
-        $portals = ['clientlogin' => 'client', 'adminlogin' => 'admin'];
-        if (!isset($portals[$controller]) || !in_array(strtolower($params['action'] ?? ''), ['', 'index'])) {
+        if (!empty($params['plugin'])) {
             return;
         }
 
-        $config = [
-            'mode' => 'login',
-            'portal' => $portals[$controller],
+        $controller = str_replace('_', '', strtolower($params['controller'] ?? ''));
+        $action = strtolower($params['action'] ?? '') ?: 'index';
+        $pages = [
+            'clientlogin/index' => ['login', 'client'],
+            'adminlogin/index' => ['login', 'admin'],
+            'adminmyinfo/index' => ['settings', 'admin'],
+            'clientmain/edit' => ['settings', 'client']
+        ];
+        if (!isset($pages[$controller . '/' . $action])) {
+            return;
+        }
+        [$mode, $portal] = $pages[$controller . '/' . $action];
+
+        $config = $mode === 'login' ? $this->loginConfig($portal) : $this->settingsConfig($portal);
+        if (!$config) {
+            return;
+        }
+
+        $value = $event->getReturnValue();
+        $value['body_end'][] = '<script>window.blestaPasskeys = '
+            . json_encode(['mode' => $mode, 'portal' => $portal] + $config, JSON_HEX_TAG | JSON_HEX_AMP) . ';' . "\n"
+            . file_get_contents(dirname(__FILE__) . DS . 'views' . DS . 'default' . DS . 'passkeys.js')
+            . '</script>';
+        $event->setReturnValue($value);
+    }
+
+    private function loginConfig($portal)
+    {
+        return [
             'url' => WEBDIR . Configure::get('Route.client') . '/plugin/passkeys/main/',
             'label' => Language::_('PasskeysPlugin.login_button', true),
             'failed' => Language::_('PasskeysPlugin.!error.login', true)
         ];
+    }
 
-        $value = $event->getReturnValue();
-        $value['body_end'][] = '<script>window.blestaPasskeys = '
-            . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP) . ';' . "\n"
-            . file_get_contents(dirname(__FILE__) . DS . 'views' . DS . 'default' . DS . 'passkeys.js')
-            . '</script>';
-        $event->setReturnValue($value);
+    /**
+     * @return array|null Null unless the visitor is signed in to this portal as themselves
+     */
+    private function settingsConfig($portal)
+    {
+        $user_id = $_SESSION['blesta_id'] ?? 0;
+        $is_staff = !empty($_SESSION['blesta_staff_id']);
+        // Staff viewing the client portal as a client must not manage passkeys from there
+        $signed_in = $portal === 'admin' ? $is_staff : !$is_staff && !empty($_SESSION['blesta_client_id']);
+        if (!$user_id || !$signed_in) {
+            return null;
+        }
+
+        Loader::loadModels($this, ['Users', 'Passkeys.PasskeysCredentials']);
+        $user = $this->Users->get($user_id);
+        if (!$user) {
+            return null;
+        }
+
+        $passkeys = [];
+        $rp_id = strtolower(Configure::get('Blesta.company')->hostname);
+        foreach ($this->PasskeysCredentials->getAll($user_id, $rp_id) as $passkey) {
+            $passkeys[] = [
+                'id' => (int) $passkey->id,
+                'name' => $passkey->name,
+                'added' => substr($passkey->date_added, 0, 10),
+                'last_used' => $passkey->date_last_used ? substr($passkey->date_last_used, 0, 10) : null
+            ];
+        }
+
+        $text = [];
+        foreach (['option', 'intro', 'added', 'last_used', 'never', 'delete', 'add', 'name_field', 'password', 'otp'] as $key) {
+            $text[$key] = Language::_('PasskeysPlugin.' . $key, true);
+        }
+        $route = Configure::get($portal === 'admin' ? 'Route.admin' : 'Route.client');
+
+        return [
+            'url' => WEBDIR . $route . '/plugin/passkeys/' . $portal . '_main/',
+            'failed' => Language::_('PasskeysPlugin.!error.register', true),
+            'otp' => $user->two_factor_mode !== 'none',
+            'passkeys' => $passkeys,
+            'text' => $text
+        ];
     }
 
     public function deleteUserPasskeys(EventInterface $event)

@@ -1,9 +1,9 @@
 <?php
 $lang['PasskeysPlugin.name'] = 'Passkeys';
 $lang['PasskeysPlugin.description'] = 'Sign in to the client and staff portals with a passkey.';
-$lang['PasskeysPlugin.nav'] = 'Passkeys';
+$lang['PasskeysPlugin.option'] = 'Passkey';
 $lang['PasskeysPlugin.login_button'] = 'Sign in with a passkey';
-$lang['PasskeysPlugin.intro'] = 'A passkey signs you in with your fingerprint, face or device PIN, without a password or one-time code.';
+$lang['PasskeysPlugin.intro'] = 'A passkey signs you in with your fingerprint, face or device PIN, without a password or one-time code. Password sign-ins keep using your two factor setting.';
 $lang['PasskeysPlugin.added'] = 'Added';
 $lang['PasskeysPlugin.last_used'] = 'Last used';
 $lang['PasskeysPlugin.never'] = 'never';

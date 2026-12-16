@@ -12,7 +12,6 @@ class PasskeysManageController extends PasskeysController
     public function preAction()
     {
         parent::preAction();
-        $this->structure->setView(null, $this->orig_structure_view);
         $this->requireLogin();
 
         // requireLogin() does not say which portal, or whose passkeys these would be
@@ -23,17 +22,12 @@ class PasskeysManageController extends PasskeysController
         }
     }
 
+    /**
+     * Passkeys are set up in the two factor part of the account form
+     */
     public function index()
     {
-        $this->structure->set('page_title', Language::_('PasskeysPlugin.nav', true));
-        $base = ($this->portal === 'admin' ? $this->admin_uri : $this->client_uri)
-            . 'plugin/passkeys/' . $this->portal . '_main/';
-        $user = $this->Users->get($this->Session->read('blesta_id'));
-
-        $this->set('url', $base);
-        $this->set('passkeys', $this->PasskeysCredentials->getAll($user->id, $this->ceremony()->rpId()));
-        $this->set('otp', $user->two_factor_mode !== 'none');
-        $this->set('script', file_get_contents(dirname(__FILE__) . DS . 'views' . DS . 'default' . DS . 'passkeys.js'));
+        $this->redirect($this->portal === 'admin' ? $this->admin_uri . 'myinfo/' : $this->client_uri . 'main/edit/');
     }
 
     /**
