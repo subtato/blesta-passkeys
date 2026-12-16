@@ -21,6 +21,9 @@ Blesta, so the portals must be visited on that hostname.
 
 ## Install
 
+Download the zip from [Releases](https://github.com/subtato/blesta-passkeys/releases) and unzip it into your Blesta
+root directory, or clone:
+
 ```sh
 cd /path/to/blesta/plugins
 git clone https://github.com/subtato/blesta-passkeys passkeys
@@ -40,8 +43,13 @@ Then install **Passkeys** under Settings > Plugins.
 ## Tests
 
 ```sh
-BLESTA=/path/to/unpacked/blesta tests/run.sh
+tests/run.sh                                  # needs Docker
+BLESTA=/path/to/unpacked/blesta tests/run.sh  # use Blesta's own database library
 ```
+
+## Releasing
+
+`scripts/release.sh X.Y.Z` from a clean `main`. It tests, tags and pushes; GitHub Actions publishes the release.
 
 ## Licenses
 

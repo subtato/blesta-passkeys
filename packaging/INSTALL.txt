@@ -1,0 +1,19 @@
+INSTALLING
+
+Requirements: Blesta 6.0 (written against 6.0.6), PHP 8, HTTPS. Passkeys are bound
+to the company hostname set in Blesta, so visit the portals on that hostname.
+
+1. Back up your database and files.
+2. Unzip this archive into your Blesta root directory (the one with index.php).
+   The files land in plugins/passkeys/.
+3. In the staff area, open Settings > Plugins and install "Passkeys".
+4. Open the Passkeys page and add a passkey.
+5. Keeping that session open, try signing in with it from a private window.
+
+UPGRADING
+Unzip the new release over the old files, then upgrade the plugin under
+Settings > Plugins if Blesta offers it.
+
+REMOVING
+Uninstall under Settings > Plugins (this deletes all stored passkeys), then delete
+plugins/passkeys/.
