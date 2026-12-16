@@ -3,12 +3,20 @@ on:
   push:
     branches: [main]
   pull_request:
+    # labeled and unlabeled: adding or removing automation-approved reruns the checks
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   schedule:
     - cron: '17 6 * * 1'
   workflow_dispatch:
 permissions: {}
 jobs:
+  authorize:
+    uses: ./.github/workflows/authorize.yml
+    permissions:
+      contents: read
   semgrep:
+    # Not behind authorize: it only reads the code, never runs it, and the ruleset needs its
+    # "Semgrep OSS" code scanning results on every pull request (as CodeQL's default setup does)
     # CodeQL (JavaScript, workflows) runs as the repository's default setup; it has no PHP support.
     # Semgrep covers the PHP, the browser script and the vendored library
     runs-on: ubuntu-latest
@@ -19,17 +27,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
       - name: Semgrep
         run: >-
-          pipx run --spec semgrep==1.189.0 semgrep scan --metrics=off --error --sarif-output=semgrep.sarif
+          pip install --quiet semgrep==1.189.0 &&
+          semgrep scan --metrics=off --error --sarif-output=semgrep.sarif
           --config p/php --config p/javascript --config p/security-audit --config p/secrets
           --exclude tests/vendor --exclude tests/node_modules
       - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        if: always() && github.event_name != 'pull_request'
+        # Pull requests too (the ruleset wants Semgrep results for them), except from forks, which cannot upload
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         with:
           sarif_file: semgrep.sarif
           category: semgrep
   workflows:
+    needs: authorize
     # zizmor: unsafe patterns in these GitHub Actions workflows
     runs-on: ubuntu-latest
     permissions:
@@ -40,7 +54,10 @@ jobs:
           persist-credentials: false
       - name: zizmor
         run: docker run --rm -v "$PWD:/src:ro" ghcr.io/zizmorcore/zizmor:1.33.1 /src
+      - name: Every job is behind its workflow's required check
+        run: scripts/check-gates.sh
   dependencies:
+    needs: authorize
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,6 +75,7 @@ jobs:
           composer audit --locked --working-dir=tests
           npm audit --prefix tests
   dependency-review:
+    needs: authorize
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -66,3 +84,18 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: low
+  # The one check the ruleset requires: it passes only if every job above passed (or did not apply,
+  # like dependency review outside pull requests). scripts/check-gates.sh fails if a job is missing here.
+  gate:
+    name: Security
+    if: always()
+    needs: [authorize, semgrep, workflows, dependencies, dependency-review]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every security job passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS" > /dev/null

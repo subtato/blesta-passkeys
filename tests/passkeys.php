@@ -89,6 +89,7 @@ check('active client', access('active', null)->sessionFor(7, 'client', 1) === ['
 check('inactive client refused', access('inactive', null)->sessionFor(7, 'client', 1) === false);
 check('client of another company refused', access('active', null, [], 2)->sessionFor(7, 'client', 1) === false);
 check('client cannot enter admin', access('active', null)->sessionFor(7, 'admin', 1) === false);
+check('unknown portal refused', access('active', 'active')->sessionFor(7, 'billing', 1) === false);
 check('staff cannot enter client portal', access(null, 'active')->sessionFor(7, 'client', 1) === false);
 check('active staff', access(null, 'active')->sessionFor(7, 'admin', 1) === ['blesta_id' => 7, 'blesta_company_id' => 1, 'blesta_staff_id' => 2]);
 check('inactive staff refused', access(null, 'inactive')->sessionFor(7, 'admin', 1) === false);
@@ -301,6 +302,11 @@ class Loader {
     public static function loadComponents($o, $c) { $o->Record = $GLOBALS['record']; }
     public static function loadModels($o, $m) {
         $o->Users = new Fake(['get' => function () { return (object) ['two_factor_mode' => 'totp']; }]);
+        $o->Actions = $GLOBALS['actions'] ?? null;
+        if (!empty($GLOBALS['real_credentials'])) {
+            $o->PasskeysCredentials = $GLOBALS['real_credentials'];
+            return;
+        }
         $o->PasskeysCredentials = new Fake(['getAll' => function () {
             return [(object) ['id' => '4', 'name' => '</script><b>', 'date_added' => '2026-01-02 03:04:05', 'date_last_used' => null]];
         }]);
@@ -323,10 +329,8 @@ $m->delete($row->id, 8);
 check("another user cannot delete it", count($m->getAll(7, 'billing.example')) === 1);
 $m->delete($row->id, 7);
 check('owner can delete it', count($m->getAll(7, 'billing.example')) === 0);
-(new ReflectionClass('PasskeysPlugin'))->newInstanceWithoutConstructor()->uninstall(1, true);
-check('uninstall drops the table', !$GLOBALS['record']->query("SHOW TABLES LIKE 'passkeys'")->fetch());
 
-// Which pages get the script, and for whom
+// Plugin hooks: deleting a user, and the upgrade from 1.0
 eval('namespace Blesta\Core\Util\Events\Common; interface EventInterface {}');
 class Event implements \Blesta\Core\Util\Events\Common\EventInterface {
     private $params; private $value = [];
@@ -335,6 +339,32 @@ class Event implements \Blesta\Core\Util\Events\Common\EventInterface {
     public function getReturnValue() { return $this->value; }
     public function setReturnValue($value) { $this->value = $value; }
 }
+$hooks = (new ReflectionClass('PasskeysPlugin'))->newInstanceWithoutConstructor();
+$GLOBALS['real_credentials'] = $m;
+$m->add(7, 'billing.example', $stored, 'Seven');
+$m->add(8, 'billing.example', ['credential_id' => random_bytes(32)] + $stored, 'Eight');
+$hooks->deleteUserPasskeys(new Event([]));
+check('user deletion without a user ID removes nothing', count($m->getAll(7, 'billing.example')) === 1);
+$hooks->deleteUserPasskeys(new Event(['user_id' => 7]));
+check("a deleted user's passkeys are removed", count($m->getAll(7, 'billing.example')) === 0);
+check("other users' passkeys are kept", count($m->getAll(8, 'billing.example')) === 1);
+unset($GLOBALS['real_credentials']);
+$GLOBALS['actions'] = new class { public $deleted = []; public function delete($id) { $this->deleted[] = $id; } };
+$hooks->upgrade('1.0.0', 18);
+check('upgrade from 1.0 removes its menu links', $GLOBALS['actions']->deleted === [18]);
+$GLOBALS['actions']->deleted = [];
+$hooks->upgrade('1.1.0', 18);
+check('later upgrades leave menu links alone', $GLOBALS['actions']->deleted === []);
+$hooks->Input = new class { public $errors; public function setErrors($e) { $this->errors = $e; } };
+$database = $GLOBALS['record'];
+$GLOBALS['record'] = new class { public function __call($name, $args) { throw new Exception('database unavailable'); } };
+$hooks->install(1);
+$GLOBALS['record'] = $database;
+check('install reports a table that cannot be created', ($hooks->Input->errors['db']['create'] ?? '') === 'database unavailable');
+(new ReflectionClass('PasskeysPlugin'))->newInstanceWithoutConstructor()->uninstall(1, true);
+check('uninstall drops the table', !$GLOBALS['record']->query("SHOW TABLES LIKE 'passkeys'")->fetch());
+
+// Which pages get the script, and for whom
 class Configure { public static function get($k) { return ['Route.admin' => 'admin', 'Route.client' => 'client', 'Blesta.company' => (object) ['hostname' => 'billing.example']][$k]; } }
 class Language { public static function _($k) { return $k; } }
 define('WEBDIR', '/');
