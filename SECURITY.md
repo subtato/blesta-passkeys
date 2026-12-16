@@ -47,7 +47,9 @@ by the maintainer are approved automatically (`auto-approve.yml`).
 Each workflow ends in one gate job (`Tests`, `Security`) that passes only if all of its jobs did;
 those are the checks the `main` ruleset requires, and `scripts/check-gates.sh` keeps every job behind them.
 
-On `main`, the tests are not rerun: they passed on the pull request. Each push to `main` runs the security checks,
-coverage (the baseline pull requests are compared with) and builds the release archive. A `v*` tag publishes that
-archive only for a commit on `main` whose `config.json` has the tag's version. The weekly run repeats the security
-checks and dependency audits.
+On `main` and `dev`, the tests are not rerun: they passed on the pull request. Pushes run coverage (the baseline
+pull requests are compared with), and on `main` the security checks; the weekly run repeats those and the
+dependency audits. The Release workflow builds the archive on each merge into `dev` (a pre-release) or `main`
+(a release). Only the release job can push to `main` and `dev` without a pull request: it holds the release deploy
+key, the one bypass of the branch ruleset, in the `release` environment, which runs only for `main`, and it
+pushes nothing but the version in `config.json` and the merge of that release back into `dev`.

@@ -1,44 +1,94 @@
 name: Release
-# Every push to main builds the release archive, checks its layout and keeps it as a workflow artifact.
-# A v* tag publishes it as a GitHub release, only for a commit on main whose config.json has that version.
-# The tests are not rerun here: they ran on the pull request that brought each commit into main.
+# The tests are not rerun here: they passed on the pull request that brought each commit in.
+#
+# A merge into dev publishes a pre-release, tagged v<next version>-dev.<commit count>.<commit>, with the archive
+# attached (GitHub attaches files to releases, not to bare tags); it is never marked as the latest release.
+#
+# A merge into main publishes a release. Its version is the newest release's, bumped by the highest
+# release:major, release:minor or release:patch label among the pull requests merged since (patch without one).
+# The workflow commits that version to config.json as "Release v<version>", tags it, pushes both to main,
+# publishes the archive built from it, and merges the release back into dev (or opens a pull request for it if
+# that conflicts). Those pushes bypass the main+dev ruleset with the release deploy key, which only the release
+# environment holds, and that environment only runs for main.
+#
+# Each skips when the push changes nothing that ships (only tests, scripts, workflows or documentation).
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches: [main, dev]
 permissions: {}
+concurrency:
+  group: release   # one at a time, in push order: each builds on the release before it
+  cancel-in-progress: false
 jobs:
-  package:
+  version:
+    # Not for this workflow's own commits: the release commit on main and its merge into dev
+    if: github.event.head_commit.author.email != '41898282+github-actions[bot]@users.noreply.github.com'
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     outputs:
-      zip: ${{ steps.build.outputs.zip }}
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: A tag must name a commit on main and the version in config.json
-        if: startsWith(github.ref, 'refs/tags/')
+          fetch-depth: 0   # tags, and the commit count of dev versions
+      - name: Version, if anything that ships changed
+        id: version
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          status=$(gh api "repos/$REPO/compare/main...$GITHUB_SHA" --jq .status)
-          [[ $status == identical || $status == behind ]] || { echo "::error::$GITHUB_REF_NAME is not on main ($status)"; exit 1; }
-          grep -q "\"version\": \"${GITHUB_REF_NAME#v}\"" config.json || { echo "::error::config.json is not version ${GITHUB_REF_NAME#v}"; exit 1; }
-      - name: Build the archive and check its layout
-        id: build
-        run: echo "zip=$(scripts/check-package.sh)" >> "$GITHUB_OUTPUT"
+          # What the archive holds: everything but the export-ignore paths of .gitattributes (packaging/ and
+          # LICENSE are copied in, so they count)
+          shipped=(. ':!tests' ':!scripts' ':!.github' ':!README.md' ':!SECURITY.md' ':!.gitignore')
+          if [ "$BRANCH" = main ]; then
+            since=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' 2>/dev/null || true)   # the last release
+          else
+            since=$BEFORE
+          fi
+          if [ -n "$since" ] && git cat-file -e "$since^{commit}" 2>/dev/null \
+            && git diff --quiet "$since" "$GITHUB_SHA" -- "${shipped[@]}"; then
+            echo "Nothing that ships changed since $since: no release." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo publish=false >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          PR_LABELS=$(gh api "repos/$REPO/commits/$GITHUB_SHA/pulls" --jq '.[0].labels[]?.name')
+          export PR_LABELS
+          version=$(scripts/next-version.sh)
+          if [ "$BRANCH" = dev ]; then
+            version=$version-dev.$(git rev-list --count HEAD).${GITHUB_SHA::7}
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo publish=true >> "$GITHUB_OUTPUT"
+          echo "Version $version" >> "$GITHUB_STEP_SUMMARY"
+  package:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the archive with the version in its config.json, and check its layout
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: scripts/check-package.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-archive
           path: dist/
           if-no-files-found: error
-  publish:
-    needs: package
-    if: startsWith(github.ref, 'refs/tags/')
+  prerelease:
+    needs: [version, package]
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -47,8 +97,67 @@ jobs:
         with:
           name: release-archive
           path: dist/
-      - name: Publish the release
+      - name: Publish the pre-release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$REPO" --verify-tag --generate-notes
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          gh release create "$TAG" dist/* --repo "$REPO" --target "$GITHUB_SHA" --title "$TAG" \
+            --prerelease --latest=false --notes "Development build of dev at $GITHUB_SHA. Not for production."
+  release:
+    needs: [version, package]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release   # holds RELEASE_DEPLOY_KEY; deployments only from main
+    permissions:
+      contents: write        # the GitHub release
+      pull-requests: write   # the pull request into dev, when merging back conflicts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-archive
+          path: dist/
+      - name: Commit, tag and push the release, publish it, and merge it back into dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$DEPLOY_KEY" ] || { echo "::error::The release environment has no RELEASE_DEPLOY_KEY secret"; exit 1; }
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy_key"
+          # GitHub's SSH host keys, from its API over HTTPS
+          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com \(.)"' > "$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          remote=git@github.com:$REPO.git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tag=v$VERSION
+
+          sed -i "s/\"version\": *\"[^\"]*\"/\"version\": \"$VERSION\"/" config.json
+          grep -q "\"version\": \"$VERSION\"" config.json
+          git diff --quiet || git commit -qm "Release $tag" config.json
+          git tag -a "$tag" -m "Release $VERSION"
+          # Fails, publishing nothing, if main moved on since this run started
+          git push --atomic "$remote" "HEAD:refs/heads/main" "refs/tags/$tag"
+          gh release create "$tag" dist/* --repo "$REPO" --verify-tag --latest --title "$tag" --generate-notes
+          echo "Released $tag" >> "$GITHUB_STEP_SUMMARY"
+
+          git fetch -q "$remote" dev
+          git switch -q -C dev FETCH_HEAD
+          if git merge -q --no-edit -m "Merge $tag into dev" "$tag^{commit}"; then
+            git push "$remote" HEAD:refs/heads/dev
+            echo "Merged $tag into dev" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git merge --abort
+            url=$(gh pr create --repo "$REPO" --base dev --head main --title "Merge $tag into dev" \
+              --body "Merging $tag back into dev conflicts; resolve it here.")
+            echo "::warning::Merging $tag into dev conflicts: $url"
+          fi

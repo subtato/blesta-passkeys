@@ -1,9 +1,9 @@
 name: Tests
-# Pull requests. On main only coverage runs, as the baseline the ruleset's coverage rule compares pull requests
-# with; the tests themselves ran on the pull request. Packaging and publishing are the Release workflow's.
+# Pull requests. On main and dev only coverage runs, as the baseline the ruleset's coverage rule compares pull
+# requests with; the tests themselves ran on the pull request. Packaging and publishing are the Release workflow's.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
     # labeled and unlabeled: adding or removing automation-approved reruns the checks
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -18,6 +18,20 @@ jobs:
     uses: ./.github/workflows/changes.yml
     permissions:
       contents: read
+  labels:
+    # The Release workflow bumps the version by the release:major, release:minor or release:patch label
+    name: Release label
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: At most one release label (none means a patch release)
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          found=$(jq -r '[.[] | select(test("^release:(major|minor|patch)$"))] | join(", ")' <<< "$LABELS")
+          echo "Release labels: ${found:-none (patch)}"
+          [[ $found != *,* ]] || { echo "::error::Choose one release label, not $found"; exit 1; }
   versions:
     needs: changes
     if: needs.changes.outputs.php == 'true' || needs.changes.outputs.code == 'true'
@@ -140,7 +154,7 @@ jobs:
   gate:
     name: Tests
     if: always()
-    needs: [authorize, changes, versions, php, coverage, browser, package]
+    needs: [authorize, changes, labels, versions, php, coverage, browser, package]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

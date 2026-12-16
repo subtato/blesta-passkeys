@@ -2,8 +2,9 @@ name: Changes
 # Called by Tests and Security: which kinds of files a pull request changes, so each job runs only when
 # something it checks changed. A skipped job still reports its check (as skipped, which a ruleset accepts),
 # unlike a workflow-level paths filter, which reports nothing and leaves required checks waiting forever.
-# A push to main runs what must be measured on main itself: coverage (the baseline for the ruleset's coverage
-# rule) and the security checks. The tests already ran on the pull request; the Release workflow packages main.
+# A push to main or dev runs what must be measured on the branch itself: coverage (the baseline for the
+# ruleset's coverage rule) and the security checks. The tests already ran on the pull request; the Release
+# workflow packages and publishes.
 # A schedule or manual run runs every job, as does a pull request that changes the Tests or Security workflow
 # or this one.
 on:
@@ -70,7 +71,7 @@ jobs:
             echo "Changed files:"; cat changed.txt
           fi
           for name in "${!rules[@]}"; do
-            if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
+            if [ "$EVENT" = push ] && { [ "$REF" = refs/heads/main ] || [ "$REF" = refs/heads/dev ]; }; then
               [[ $on_main == *" $name "* ]] && result=true || result=false
             elif [ "$EVENT" != pull_request ] || grep -qE "$everything|${rules[$name]}" changed.txt; then
               result=true
