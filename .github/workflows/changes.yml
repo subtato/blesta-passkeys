@@ -1,0 +1,76 @@
+name: Changes
+# Called by Tests and Security: which kinds of files a pull request changes, so each job runs only when
+# something it checks changed. A skipped job still reports its check (as skipped, which a ruleset accepts),
+# unlike a workflow-level paths filter, which reports nothing and leaves required checks waiting forever.
+# Anything other than a pull request (push to main, release tag, schedule, manual run) runs every job.
+# A change to the Tests or Security workflow itself, or to this one, also runs every job.
+on:
+  workflow_call:
+    outputs:
+      php:
+        description: The plugin's PHP, its vendored library, or the PHP test setup
+        value: ${{ jobs.changes.outputs.php }}
+      browser:
+        description: The browser script or its test setup
+        value: ${{ jobs.changes.outputs.browser }}
+      code:
+        description: Any code at all (not documentation or repository configuration)
+        value: ${{ jobs.changes.outputs.code }}
+      package:
+        description: Anything that goes into the release archive, or how it is built
+        value: ${{ jobs.changes.outputs.package }}
+      workflows:
+        description: The GitHub Actions workflows or their configuration
+        value: ${{ jobs.changes.outputs.workflows }}
+      dependencies:
+        description: The vendored library or the test dependencies
+        value: ${{ jobs.changes.outputs.dependencies }}
+permissions: {}
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      php: ${{ steps.match.outputs.php }}
+      browser: ${{ steps.match.outputs.browser }}
+      code: ${{ steps.match.outputs.code }}
+      package: ${{ steps.match.outputs.package }}
+      workflows: ${{ steps.match.outputs.workflows }}
+      dependencies: ${{ steps.match.outputs.dependencies }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          fetch-depth: 2   # the pull request's merge commit and its first parent, the base branch
+      - name: Match the changed files
+        id: match
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          # Extended regular expressions over paths from the repository root
+          everything='^\.github/workflows/(tests|security|changes|authorize)\.yml$'
+          declare -A rules=(
+            [php]='\.php$|^vendor/|^config\.json$|^tests/(composer\.(json|lock)|check\.sh)$|^scripts/php-versions\.sh$'
+            [browser]='^views/|^tests/(ui\.js|package(-lock)?\.json)$'
+            [code]='\.(php|js|sh)$|^vendor/|^config\.json$|^views/|^tests/(composer\.(json|lock)|package(-lock)?\.json)$'
+            [package]='^(config\.json|LICENSE|\.gitattributes|scripts/package\.sh)$|^packaging/|^(controllers|language|lib|models|vendor|views)/|^[^/]+\.php$'
+            [workflows]='^\.github/|^scripts/check-gates\.sh$'
+            [dependencies]='^vendor/|^tests/(composer\.(json|lock)|package(-lock)?\.json)$|^scripts/check-vendor\.sh$'
+          )
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD > changed.txt
+            echo "Changed files:"; cat changed.txt
+          fi
+          for name in "${!rules[@]}"; do
+            if [ "$EVENT" != pull_request ] || grep -qE "$everything|${rules[$name]}" changed.txt; then
+              result=true
+            else
+              result=false
+            fi
+            echo "$name=$result" >> "$GITHUB_OUTPUT"
+            echo "$name: $result" >> "$GITHUB_STEP_SUMMARY"
+          done

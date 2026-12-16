@@ -14,11 +14,19 @@ jobs:
     uses: ./.github/workflows/authorize.yml
     permissions:
       contents: read
+  changes:
+    needs: authorize
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
   semgrep:
     # Not behind authorize: it only reads the code, never runs it, and the ruleset needs its
     # "Semgrep OSS" code scanning results on every pull request (as CodeQL's default setup does)
     # CodeQL (JavaScript, workflows) runs as the repository's default setup; it has no PHP support.
-    # Semgrep covers the PHP, the browser script and the vendored library
+    # Semgrep covers the PHP, the browser script and the vendored library.
+    # On a pull request it scans and reports the head commit, as CodeQL does: the ruleset looks for results on
+    # the head commit or the current test merge commit, and GitHub rebuilds the test merge commit (new SHA)
+    # whenever it likes, which would orphan results uploaded for the merge commit the run started on
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,6 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}   # empty outside pull requests: the pushed commit
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -42,8 +51,12 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
+          # Empty outside pull requests, which then use the pushed ref and commit
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || '' }}
+          sha: ${{ github.event.pull_request.head.sha }}
   workflows:
-    needs: authorize
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
     # zizmor: unsafe patterns in these GitHub Actions workflows
     runs-on: ubuntu-latest
     permissions:
@@ -57,7 +70,9 @@ jobs:
       - name: Every job is behind its workflow's required check
         run: scripts/check-gates.sh
   dependencies:
-    needs: authorize
+    needs: changes
+    # Every pull request that changes a dependency, and the weekly run, which finds newly published vulnerabilities
+    if: needs.changes.outputs.dependencies == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,7 +104,7 @@ jobs:
   gate:
     name: Security
     if: always()
-    needs: [authorize, semgrep, workflows, dependencies, dependency-review]
+    needs: [authorize, changes, semgrep, workflows, dependencies, dependency-review]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -98,4 +113,5 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
-          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS" > /dev/null
+          jq -e '.authorize.result == "success" and .changes.result == "success"
+            and all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS" > /dev/null
