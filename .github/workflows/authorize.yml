@@ -1,0 +1,51 @@
+name: Authorize
+# Called first by Tests and Security. A pull request runs the full suite only if its author is a code owner
+# (per .github/CODEOWNERS on the base branch), a trusted bot (CODEOWNERS cannot list bots), or a maintainer
+# has added the automation-approved label since its last push. Only people with triage access or more can add labels.
+#
+# This saves CI for pull requests nobody has looked at; it is not a security boundary, because a pull request
+# can change these workflows. The boundary is the repository setting that makes a maintainer approve
+# workflow runs from outside contributors, and the read-only token without secrets those runs get.
+on:
+  workflow_call:
+permissions: {}
+jobs:
+  authorize:
+    name: Authorize
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Code owner, or approved with the automation-approved label
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ACTION: ${{ github.event.action }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          APPROVAL_LABEL: automation-approved
+          TRUSTED_BOTS: dependabot[bot]
+        run: |
+          set -euo pipefail
+          owners=$(gh api "repos/$REPO/contents/.github/CODEOWNERS?ref=$BASE_SHA" -H 'Accept: application/vnd.github.raw' 2>/dev/null \
+            | sed 's/#.*//' | grep -oE '@[A-Za-z0-9-]+(/[A-Za-z0-9_.-]+)?' | sort -u || true)
+          if grep -qixF "@$AUTHOR" <<< "$owners"; then
+            echo "$AUTHOR is a code owner"
+            exit 0
+          fi
+          if grep -qxF "$AUTHOR" <<< "${TRUSTED_BOTS// /$'\n'}"; then
+            echo "$AUTHOR is a trusted bot"
+            exit 0
+          fi
+          if jq -e --arg label "$APPROVAL_LABEL" 'index($label) != null' <<< "$LABELS" > /dev/null; then
+            if [ "$ACTION" = synchronize ]; then
+              echo "::error::New commits since approval. A maintainer must remove and re-add the $APPROVAL_LABEL label."
+              exit 1
+            fi
+            echo "Approved with the $APPROVAL_LABEL label"
+            exit 0
+          fi
+          echo "::error::Waiting for a maintainer to add the $APPROVAL_LABEL label ($AUTHOR is not a code owner)."
+          exit 1

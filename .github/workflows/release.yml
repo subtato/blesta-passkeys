@@ -8,6 +8,7 @@ jobs:
     uses: ./.github/workflows/tests.yml
     permissions:
       contents: read
+      code-quality: write   # the coverage job uploads (the action skips tag pushes)
   release:
     needs: tests
     runs-on: ubuntu-latest
