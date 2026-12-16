@@ -12,8 +12,14 @@ jobs:
     uses: ./.github/workflows/authorize.yml
     permissions:
       contents: read
-  versions:
+  changes:
     needs: authorize
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
+  versions:
+    needs: changes
+    if: needs.changes.outputs.php == 'true' || needs.changes.outputs.code == 'true'
     name: PHP versions
     runs-on: ubuntu-latest
     permissions:
@@ -34,7 +40,8 @@ jobs:
           echo "Testing PHP $(jq -r 'join(", ")' <<< "$versions")" >> "$GITHUB_STEP_SUMMARY"
   php:
     name: PHP ${{ matrix.php }}
-    needs: versions
+    needs: [changes, versions]
+    if: needs.changes.outputs.php == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -61,8 +68,10 @@ jobs:
           composer install --working-dir=tests --no-interaction --no-progress
           VENDORS=$PWD/tests/vendor DB_HOST=127.0.0.1 DB_PASS=root tests/check.sh
   coverage:
-    # On the oldest PHP, which the locked test dependencies are resolved for
-    needs: versions
+    # On the oldest PHP, which the locked test dependencies are resolved for. For any code change,
+    # not only PHP: the ruleset's coverage rule wants a report for every pull request that changes code
+    needs: [changes, versions]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -96,7 +105,8 @@ jobs:
           # Code Quality is enabled for the repository (Settings > Code quality); until then it warns.
           fail-on-error: false
   browser:
-    needs: authorize
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -112,7 +122,8 @@ jobs:
           npm ci --prefix tests --ignore-scripts
           node tests/ui.js
   package:
-    needs: authorize
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -127,14 +138,15 @@ jobs:
           for f in passkeys_plugin.php config.json README.txt INSTALL.txt LICENSE.txt; do
             grep -qx "plugins/passkeys/$f" files.txt || { echo "missing $f"; exit 1; }
           done
-          ! grep -v '^plugins/' files.txt
-          ! grep -E '^plugins/passkeys/(tests|scripts|packaging|\.)' files.txt
-  # The one check the ruleset requires: it passes only if every job above did, for every PHP version.
+          if grep -v '^plugins/' files.txt; then echo "files outside plugins/"; exit 1; fi
+          if grep -E '^plugins/passkeys/(tests|scripts|packaging|\.)' files.txt; then echo "files that should not ship"; exit 1; fi
+  # The one check the ruleset requires: it passes only if every job above passed, for every PHP version,
+  # or was skipped because the pull request changes nothing it checks (authorize and changes always run).
   # scripts/check-gates.sh (Security workflow) fails if a job is missing from this list.
   gate:
     name: Tests
     if: always()
-    needs: [authorize, versions, php, coverage, browser, package]
+    needs: [authorize, changes, versions, php, coverage, browser, package]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -143,4 +155,5 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
-          jq -e 'all(.[]; .result == "success")' <<< "$RESULTS" > /dev/null
+          jq -e '.authorize.result == "success" and .changes.result == "success"
+            and all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS" > /dev/null
