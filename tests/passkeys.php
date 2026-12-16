@@ -306,7 +306,7 @@ class Loader {
         }]);
     }
 }
-$GLOBALS['record'] = new \Minphp\Record\Record(['driver' => 'mysql', 'host' => getenv('DB_HOST'), 'database' => 'test', 'user' => 'root', 'pass' => 'test', 'options' => []]);
+$GLOBALS['record'] = new \Minphp\Record\Record(['driver' => 'mysql', 'host' => getenv('DB_HOST'), 'database' => 'test', 'user' => getenv('DB_USER') ?: 'root', 'pass' => getenv('DB_PASS') ?: 'test', 'options' => []]);
 $GLOBALS['record']->setFetchMode(PDO::FETCH_OBJ);
 require $root . '/passkeys_plugin.php';
 require $root . '/models/passkeys_credentials.php';
