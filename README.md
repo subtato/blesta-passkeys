@@ -13,6 +13,10 @@ Sign in to the Blesta client and staff portals with a passkey (WebAuthn).
 - A passkey replaces the password **and** the one-time password, so user verification (fingerprint, face or PIN)
   is always required. Password login is unchanged.
 - Adding a passkey asks for the current password (and one-time password, if enabled) again.
+- Adds "Verify with a passkey" to the staff portal's superuser mode (Blesta's step-up check before company and
+  system settings), beside Blesta's own password or one-time password prompt. Only the signed-in staff member's
+  own passkeys are accepted, failures count toward the login lockout, and access lasts as long as Blesta's
+  (`Blesta.session_ttl`).
 
 ## Requirements
 

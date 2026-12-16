@@ -83,6 +83,8 @@ class PasskeysPlugin extends Plugin
         $pages = [
             'clientlogin/index' => ['login', 'client'],
             'adminlogin/index' => ['login', 'admin'],
+            // Blesta's step up page: the admin portal's superuser mode
+            'adminlogin/up' => ['stepup', 'admin'],
             'adminmyinfo/index' => ['settings', 'admin'],
             'clientmain/edit' => ['settings', 'client']
         ];
@@ -91,7 +93,8 @@ class PasskeysPlugin extends Plugin
         }
         [$mode, $portal] = $pages[$controller . '/' . $action];
 
-        $config = $mode === 'login' ? $this->loginConfig($portal) : $this->settingsConfig($portal);
+        $configs = ['login' => 'loginConfig', 'stepup' => 'stepUpConfig', 'settings' => 'settingsConfig'];
+        $config = $this->{$configs[$mode]}($portal);
         if (!$config) {
             return;
         }
@@ -114,15 +117,61 @@ class PasskeysPlugin extends Plugin
     }
 
     /**
+     * Blesta asks for the password, or the one-time password, on this page; a passkey is offered
+     * beside it to staff who have one
+     *
+     * @return array|null Null unless signed in to the admin portal with a passkey for this hostname
+     */
+    private function stepUpConfig($portal)
+    {
+        $user_id = $this->signedInAs($portal);
+        if (!$user_id) {
+            return null;
+        }
+
+        Loader::loadModels($this, ['Passkeys.PasskeysCredentials']);
+        $rp_id = strtolower(Configure::get('Blesta.company')->hostname);
+        if (!$this->PasskeysCredentials->getAll($user_id, $rp_id)) {
+            return null;
+        }
+
+        return [
+            'url' => WEBDIR . Configure::get('Route.admin') . '/plugin/passkeys/admin_main/',
+            'label' => Language::_('PasskeysPlugin.step_up_button', true),
+            'failed' => Language::_('PasskeysPlugin.!error.step_up', true)
+        ];
+    }
+
+    /**
+     * @return int The signed in user's ID, 0 unless the visitor is signed in to this portal as themselves
+     */
+    private function signedInAs($portal)
+    {
+        $user_id = (int) ($_SESSION['blesta_id'] ?? 0);
+        if (!$user_id) {
+            return 0;
+        }
+        if ($portal === 'admin') {
+            return !empty($_SESSION['blesta_staff_id']) ? $user_id : 0;
+        }
+
+        // Both portals share one session, and a client sign in leaves any staff sign in in place, so
+        // the staff ID says nothing here. Staff viewing a client ("Login as Client") keep their own
+        // user ID, which is not that client's: only the client's own user may manage its passkeys.
+        Loader::loadModels($this, ['Clients']);
+        $client = $this->Clients->getByUserId($user_id);
+        $client_id = $_SESSION['blesta_client_id'] ?? 0;
+
+        return $client && $client_id && $client->id == $client_id ? $user_id : 0;
+    }
+
+    /**
      * @return array|null Null unless the visitor is signed in to this portal as themselves
      */
     private function settingsConfig($portal)
     {
-        $user_id = $_SESSION['blesta_id'] ?? 0;
-        $is_staff = !empty($_SESSION['blesta_staff_id']);
-        // Staff viewing the client portal as a client must not manage passkeys from there
-        $signed_in = $portal === 'admin' ? $is_staff : !$is_staff && !empty($_SESSION['blesta_client_id']);
-        if (!$user_id || !$signed_in) {
+        $user_id = $this->signedInAs($portal);
+        if (!$user_id) {
             return null;
         }
 

@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Accedi ai portali per clienti e personale con una Passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Accedi con una Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Verifica con una Passkey';
+$lang['PasskeysPlugin.intro'] = 'Una Passkey ti consente di accedere tramite impronta digitale, volto o PIN del dispositivo, senza password né codice monouso. Gli accessi con password continueranno a utilizzare le tue impostazioni a due fattori.';
+$lang['PasskeysPlugin.added'] = 'Aggiunta';
+$lang['PasskeysPlugin.last_used'] = 'Ultimo utilizzo';
+$lang['PasskeysPlugin.never'] = 'mai';
+$lang['PasskeysPlugin.delete'] = 'Rimuovi';
+$lang['PasskeysPlugin.add'] = 'Aggiungi una Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Nome (ad esempio, il dispositivo)';
+$lang['PasskeysPlugin.password'] = 'Password attuale';
+$lang['PasskeysPlugin.otp'] = 'Codice una tantum';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Quella Passkey non è riuscita ad accedere per tuo conto.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Quella Passkey non è riuscita a verificare il tuo accesso.';
+$lang['PasskeysPlugin.!error.register'] = 'La Passkey non è stata aggiunta.';
+$lang['PasskeysPlugin.!error.credentials'] = 'La password o il codice una tantum sono errati.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Troppi tentativi non riusciti. Riprova più tardi.';

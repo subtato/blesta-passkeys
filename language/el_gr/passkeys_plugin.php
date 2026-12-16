@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Συνδεθείτε στις πύλες πελατών και προσωπικού με Passkeys.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Σύνδεση με Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Επαλήθευση με Passkey';
+$lang['PasskeysPlugin.intro'] = 'Μια Passkey σας συνδέει με το δακτυλικό σας αποτύπωμα, το πρόσωπό σας ή τον PIN της συσκευής σας, χωρίς κωδικό πρόσβασης ή μοναδικό κωδικό μίας χρήσης. Οι συνδέσεις με κωδικό πρόσβασης συνεχίζουν να χρησιμοποιούν τις ρυθμίσεις διπλού παράγοντα σας.';
+$lang['PasskeysPlugin.added'] = 'Προστέθηκε';
+$lang['PasskeysPlugin.last_used'] = 'Τελευταία χρήση';
+$lang['PasskeysPlugin.never'] = 'ποτέ';
+$lang['PasskeysPlugin.delete'] = 'Αφαίρεση';
+$lang['PasskeysPlugin.add'] = 'Προσθήκη Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Όνομα (για παράδειγμα, η συσκευή)';
+$lang['PasskeysPlugin.password'] = 'Τρέχονς κωδικός πρόσβασης';
+$lang['PasskeysPlugin.otp'] = 'Μοναδικός κωδικός';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Η Passkey αυτή δεν μπόρεσε να σας συνδέσει.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Η Passkey αυτή δεν μπόρεσε να επαληθεύσει την πρόσβασή σας.';
+$lang['PasskeysPlugin.!error.register'] = 'Η Passkey δεν προστέθηκε.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Ο κωδικός πρόσβασης ή ο μοναδικός κωδικός είναι λανθασμένος.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Υπερβολικές αποτυχημένες προσπάθειες. Δοκιμάστε ξανά αργότερα.';

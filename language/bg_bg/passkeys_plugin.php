@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Влизайте в порталите за клиенти и персонал с Passkeys.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Влизане с Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Потвърждение с Passkey';
+$lang['PasskeysPlugin.intro'] = 'Passkeys ви вписват с отпечатък на пръст, лице или PIN на устройството, без парола или еднократен код. При влизания с парола вашата настройка за двуфакторна автентикация продължава да се използва.';
+$lang['PasskeysPlugin.added'] = 'Добавено';
+$lang['PasskeysPlugin.last_used'] = 'Последно използвано';
+$lang['PasskeysPlugin.never'] = 'никога';
+$lang['PasskeysPlugin.delete'] = 'Премахване';
+$lang['PasskeysPlugin.add'] = 'Добавете passkey';
+$lang['PasskeysPlugin.name_field'] = 'Име (например устройството)';
+$lang['PasskeysPlugin.password'] = 'Текуща парола';
+$lang['PasskeysPlugin.otp'] = 'Еднократен код';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Този passkey не успя да ви впише в системата.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Този passkey не успя да потвърди достъпа ви.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey не беше добавен.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Паролата или еднократният код е грешен.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Твърде много неуспешни опита. Опитайте отново по-късно.';

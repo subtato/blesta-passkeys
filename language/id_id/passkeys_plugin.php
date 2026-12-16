@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Masuk ke portal klien dan staf dengan passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Masuk dengan passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Verifikasi dengan passkey';
+$lang['PasskeysPlugin.intro'] = 'Passkey memungkinkan Anda masuk menggunakan sidik jari, wajah, atau PIN perangkat, tanpa kata sandi atau kode sekali pakai. Proses masuk dengan kata sandi tetap menggunakan pengaturan dua faktor Anda.';
+$lang['PasskeysPlugin.added'] = 'Ditambahkan';
+$lang['PasskeysPlugin.last_used'] = 'Terakhir digunakan';
+$lang['PasskeysPlugin.never'] = 'tidak pernah';
+$lang['PasskeysPlugin.delete'] = 'Hapus';
+$lang['PasskeysPlugin.add'] = 'Tambahkan passkey';
+$lang['PasskeysPlugin.name_field'] = 'Nama (misalnya, perangkat)';
+$lang['PasskeysPlugin.password'] = 'Kata sandi saat ini';
+$lang['PasskeysPlugin.otp'] = 'Kode sekali pakai';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Passkey tersebut tidak dapat digunakan untuk masuk.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Passkey tersebut tidak dapat memverifikasi akses Anda.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey tidak berhasil ditambahkan.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Kata sandi atau kode sekali pakai salah.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Terlalu banyak percobaan yang gagal. Coba lagi nanti.';

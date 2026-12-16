@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Zaloguj się do portali klientów i personelu za pomocą Passkeys.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Zaloguj się za pomocą Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Zweryfikuj za pomocą Passkey';
+$lang['PasskeysPlugin.intro'] = 'Passkey umożliwia zalogowanie się za pomocą odcisku palca, twarzy lub kodu PIN urządzenia, bez hasła ani kodu jednorazowego. Logowania hasłowe nadal korzystają z Twoich ustawień uwierzytelniania dwuskładnikowego.';
+$lang['PasskeysPlugin.added'] = 'Dodano';
+$lang['PasskeysPlugin.last_used'] = 'Ostatnio użyto';
+$lang['PasskeysPlugin.never'] = 'nigdy';
+$lang['PasskeysPlugin.delete'] = 'Usuń';
+$lang['PasskeysPlugin.add'] = 'Dodaj Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Nazwa (na przykład urządzenie)';
+$lang['PasskeysPlugin.password'] = 'Aktualne hasło';
+$lang['PasskeysPlugin.otp'] = 'Kod jednorazowy';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Ten Passkey nie mógł zalogować użytkownika.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Ten Passkey nie mógł zweryfikować dostępu użytkownika.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey nie został dodany.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Hasło lub kod jednorazowy są nieprawidłowe.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Zbyt wiele nieudanych prób. Spróbuj ponownie później.';

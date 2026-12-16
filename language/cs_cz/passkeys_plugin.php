@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Přihlaste se do portálů pro klienty a personál pomocí Passkeys.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Přihlásit se pomocí Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Ověřit pomocí Passkey';
+$lang['PasskeysPlugin.intro'] = 'Passkey vás přihlásí pomocí vašeho otisku prstu, obličeje nebo PIN kódu zařízení, bez hesla nebo jednorázového kódu. Přihlášení pomocí hesla nadále využívají vaše nastavení dvoufaktorového ověření.';
+$lang['PasskeysPlugin.added'] = 'Přidáno';
+$lang['PasskeysPlugin.last_used'] = 'Naposledy použito';
+$lang['PasskeysPlugin.never'] = 'nikdy';
+$lang['PasskeysPlugin.delete'] = 'Odstranit';
+$lang['PasskeysPlugin.add'] = 'Přidat Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Název (například zařízení)';
+$lang['PasskeysPlugin.password'] = 'Aktuální heslo';
+$lang['PasskeysPlugin.otp'] = 'Jednorázový kód';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Tento Passkey vás nemohl přihlásit.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Tento Passkey nemohl ověřit váš přístup.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey nebyl přidán.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Heslo nebo jednorázový kód je nesprávný.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Příliš mnoho neúspěšných pokusů. Zkuste to později.';

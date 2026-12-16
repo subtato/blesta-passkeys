@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Autentifică-te în portalele clienților și ale personalului cu o Passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Autentifică-te cu o Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Verifică cu o Passkey';
+$lang['PasskeysPlugin.intro'] = 'O Passkey te autentifică cu amprenta, fața sau PIN-ul dispozitivului, fără parolă sau cod unic. Autentificările cu parolă continuă să folosească setările tale de autentificare în doi pași.';
+$lang['PasskeysPlugin.added'] = 'Adăugat';
+$lang['PasskeysPlugin.last_used'] = 'Ultima utilizare';
+$lang['PasskeysPlugin.never'] = 'niciodată';
+$lang['PasskeysPlugin.delete'] = 'Elimină';
+$lang['PasskeysPlugin.add'] = 'Adaugă o Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Nume (de exemplu, dispozitivul)';
+$lang['PasskeysPlugin.password'] = 'Parola curentă';
+$lang['PasskeysPlugin.otp'] = 'Cod unic';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Acea Passkey nu a putut să te autentifice.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Acea Passkey nu a putut să îți verifice accesul.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey-ul nu a fost adăugat.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Parola sau codul unic este incorect.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Prea multe încercări eșuate. Încearcă din nou mai târziu.';

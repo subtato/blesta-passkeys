@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'התחברו לפורטלים של הלקוחות והצוות באמצעות Passkeys.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'התחברו באמצעות Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'אמתו באמצעות Passkey';
+$lang['PasskeysPlugin.intro'] = 'Passkey מאפשרת לכם להתחבר באמצעות טביעת האצבע, הפנים או קוד ה-PIN של המכשיר, ללא סיסמה או קוד חד-פעמי. חיבורים באמצעות סיסמה ממשיכים להשתמש בהגדרת האימות הדו-שלבי שלכם.';
+$lang['PasskeysPlugin.added'] = 'נוסף';
+$lang['PasskeysPlugin.last_used'] = 'שימש לאחרונה';
+$lang['PasskeysPlugin.never'] = 'לעולם לא';
+$lang['PasskeysPlugin.delete'] = 'הסר';
+$lang['PasskeysPlugin.add'] = 'הוסף Passkey';
+$lang['PasskeysPlugin.name_field'] = 'שם (לדוגמה, המכשיר)';
+$lang['PasskeysPlugin.password'] = 'סיסמה נוכחית';
+$lang['PasskeysPlugin.otp'] = 'קוד חד-פעמי';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Passkey זה לא הצליח להתחבר עבורך.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Passkey זה לא הצליח לאמת את הגישה שלך.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey לא נוסף.';
+$lang['PasskeysPlugin.!error.credentials'] = 'הסיסמה או הקוד החד-פעמי שגויים.';
+$lang['PasskeysPlugin.!error.attempts'] = 'יותר מדי ניסיונות כושלים. נסה שוב מאוחר יותר.';

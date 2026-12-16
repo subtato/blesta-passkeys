@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Inicia sesión en los portales de clientes y del personal con una Passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Iniciar sesión con una Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Verificar con una Passkey';
+$lang['PasskeysPlugin.intro'] = 'Una Passkey te permite iniciar sesión con tu huella dactilar, tu rostro o el PIN del dispositivo, sin contraseña ni código de un solo uso. Los inicios de sesión con contraseña seguirán utilizando tu configuración de autenticación de dos factores.';
+$lang['PasskeysPlugin.added'] = 'Añadido';
+$lang['PasskeysPlugin.last_used'] = 'Último uso';
+$lang['PasskeysPlugin.never'] = 'nunca';
+$lang['PasskeysPlugin.delete'] = 'Eliminar';
+$lang['PasskeysPlugin.add'] = 'Agregar una Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Nombre (por ejemplo, el dispositivo)';
+$lang['PasskeysPlugin.password'] = 'Contraseña actual';
+$lang['PasskeysPlugin.otp'] = 'Código de un solo uso';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Esa Passkey no pudo iniciar sesión por ti.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Esa Passkey no pudo verificar tu acceso.';
+$lang['PasskeysPlugin.!error.register'] = 'No se agregó la Passkey.';
+$lang['PasskeysPlugin.!error.credentials'] = 'La contraseña o el código de un solo uso es incorrecto.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Demasiados intentos fallidos. Inténtalo de nuevo más tarde.';

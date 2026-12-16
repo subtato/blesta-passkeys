@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Meld u aan bij de klanten- en medewerkersportals met een Passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Aanmelden met een Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Verifiëren met een Passkey';
+$lang['PasskeysPlugin.intro'] = 'Een Passkey zorgt voor uw aanmelding met uw vingerafdruk, gezicht of apparaat-PIN, zonder wachtwoord of eenmalige code. Wachtwoordaanmeldingen blijven gebruikmaken van uw tweefactorinstelling.';
+$lang['PasskeysPlugin.added'] = 'Toegevoegd';
+$lang['PasskeysPlugin.last_used'] = 'Laatst gebruikt';
+$lang['PasskeysPlugin.never'] = 'nooit';
+$lang['PasskeysPlugin.delete'] = 'Verwijderen';
+$lang['PasskeysPlugin.add'] = 'Voeg een Passkey toe';
+$lang['PasskeysPlugin.name_field'] = 'Naam (bijvoorbeeld het apparaat)';
+$lang['PasskeysPlugin.password'] = 'Huidig wachtwoord';
+$lang['PasskeysPlugin.otp'] = 'Eenmalige code';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Die Passkey kon u niet aanmelden.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Die Passkey kon uw toegang niet verifiëren.';
+$lang['PasskeysPlugin.!error.register'] = 'De Passkey is niet toegevoegd.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Het wachtwoord of de eenmalige code is onjuist.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Te veel mislukte pogingen. Probeer het later opnieuw.';

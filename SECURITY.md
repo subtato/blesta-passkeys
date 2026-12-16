@@ -19,6 +19,7 @@ Only the latest release receives fixes.
 
 - Signing in as someone else, or to a portal the passkey's owner may not use (client vs staff)
 - Adding a passkey to an account without its password (and one-time password)
+- Opening the staff portal's superuser mode (step-up access) without one of the signed-in staff member's own passkeys
 - Bypassing Blesta's login lockout, replaying a sign-in or registration, open redirects after sign-in
 - Cross-site scripting or CSRF in anything the plugin adds to a page
 

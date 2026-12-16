@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'مفاتيح المرور';
+$lang['PasskeysPlugin.description'] = 'سجّل الدخول إلى بوابات العملاء والموظفين باستخدام مفتاح مرور.';
+$lang['PasskeysPlugin.option'] = 'مفتاح المرور';
+$lang['PasskeysPlugin.login_button'] = 'سجّل الدخول باستخدام مفتاح مرور';
+$lang['PasskeysPlugin.step_up_button'] = 'أثبِت هويتك باستخدام مفتاح مرور';
+$lang['PasskeysPlugin.intro'] = 'مفتاح المرور يتيح لك تسجيل الدخول باستخدام بصمة إصبعك أو وجهك أو رمز PIN الخاص بجهازك، دون كلمة مرور أو رمز لمرة واحدة. تظل عمليات تسجيل الدخول بكلمة المرور تستخدم إعدادات المصادقة الثنائية لديك.';
+$lang['PasskeysPlugin.added'] = 'تمت الإضافة';
+$lang['PasskeysPlugin.last_used'] = 'آخر استخدام';
+$lang['PasskeysPlugin.never'] = 'أبدًا';
+$lang['PasskeysPlugin.delete'] = 'إزالة';
+$lang['PasskeysPlugin.add'] = 'أضف مفتاح مرور';
+$lang['PasskeysPlugin.name_field'] = 'الاسم (مثلاً، الجهاز)';
+$lang['PasskeysPlugin.password'] = 'كلمة المرور الحالية';
+$lang['PasskeysPlugin.otp'] = 'رمز لمرة واحدة';
+$lang['PasskeysPlugin.default_name'] = 'مفتاح المرور';
+$lang['PasskeysPlugin.!error.login'] = 'لم يتمكن مفتاح المرور هذا من تسجيل دخولك.';
+$lang['PasskeysPlugin.!error.step_up'] = 'لم يتمكن مفتاح المرور هذا من إثبات صلاحية وصولك.';
+$lang['PasskeysPlugin.!error.register'] = 'لم يتم إضافة مفتاح المرور.';
+$lang['PasskeysPlugin.!error.credentials'] = 'كلمة المرور أو الرمز لمرة واحدة غير صحيحين.';
+$lang['PasskeysPlugin.!error.attempts'] = 'عدد المحاولات الفاشلة كبير جدًا. حاول مرة أخرى لاحقًا.';

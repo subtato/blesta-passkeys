@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Müşteri ve personel portallarına bir Passkey ile giriş yapın.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Bir Passkey ile giriş yapın';
+$lang['PasskeysPlugin.step_up_button'] = 'Bir Passkey ile doğrulayın';
+$lang['PasskeysPlugin.intro'] = 'Bir Passkey, parmak iziniz, yüzünüz veya cihaz PIN\'inizle şifre ya da tek kullanımlık kod olmadan sizi giriş yaptırır. Şifreyle girişler iki faktörlü kimlik doğrulama ayarınızı kullanmaya devam eder.';
+$lang['PasskeysPlugin.added'] = 'Eklendi';
+$lang['PasskeysPlugin.last_used'] = 'Son kullanım';
+$lang['PasskeysPlugin.never'] = 'hiç';
+$lang['PasskeysPlugin.delete'] = 'Kaldır';
+$lang['PasskeysPlugin.add'] = 'Bir passkey ekle';
+$lang['PasskeysPlugin.name_field'] = 'Ad (örneğin cihaz)';
+$lang['PasskeysPlugin.password'] = 'Mevcut şifre';
+$lang['PasskeysPlugin.otp'] = 'Tek kullanımlık kod';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Bu passkey ile giriş yapamadınız.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Bu passkey erişiminizi doğrulayamadı.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey eklenmedi.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Şifre veya tek kullanımlık kod yanlış.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Çok fazla başarısız giriş denemesi yapıldı. Daha sonra tekrar deneyin.';

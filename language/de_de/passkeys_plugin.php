@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Melden Sie sich mit einer Passkey bei den Portalen für Kunden und Mitarbeiter an.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Mit einer Passkey anmelden';
+$lang['PasskeysPlugin.step_up_button'] = 'Mit einer Passkey verifizieren';
+$lang['PasskeysPlugin.intro'] = 'Eine Passkey ermöglicht die Anmeldung mit Ihrem Fingerabdruck, Ihrem Gesicht oder der Geräte-PIN – ohne Passwort oder Einmalcode. Bei der Passwortanmeldung bleibt Ihre Zwei-Faktor-Einstellung weiterhin aktiv.';
+$lang['PasskeysPlugin.added'] = 'Hinzugefügt';
+$lang['PasskeysPlugin.last_used'] = 'Zuletzt verwendet';
+$lang['PasskeysPlugin.never'] = 'nie';
+$lang['PasskeysPlugin.delete'] = 'Entfernen';
+$lang['PasskeysPlugin.add'] = 'Fügen Sie eine Passkey hinzu';
+$lang['PasskeysPlugin.name_field'] = 'Name (zum Beispiel das Gerät)';
+$lang['PasskeysPlugin.password'] = 'Aktuelles Passwort';
+$lang['PasskeysPlugin.otp'] = 'Einmalcode';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Mit dieser Passkey konnte keine Anmeldung erfolgen.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Mit dieser Passkey konnte Ihr Zugriff nicht verifiziert werden.';
+$lang['PasskeysPlugin.!error.register'] = 'Die Passkey wurde nicht hinzugefügt.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Das Passwort oder der Einmalcode ist falsch.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Zu viele fehlgeschlagene Versuche. Versuchen Sie es später erneut.';
