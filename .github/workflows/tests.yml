@@ -1,11 +1,12 @@
 name: Tests
+# Pull requests. On main and dev only coverage runs, as the baseline the ruleset's coverage rule compares pull
+# requests with; the tests themselves ran on the pull request. Packaging and publishing are the Release workflow's.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
     # labeled and unlabeled: adding or removing automation-approved reruns the checks
     types: [opened, synchronize, reopened, labeled, unlabeled]
-  workflow_call:
 permissions: {}
 jobs:
   authorize:
@@ -17,6 +18,20 @@ jobs:
     uses: ./.github/workflows/changes.yml
     permissions:
       contents: read
+  labels:
+    # The Release workflow bumps the version by the release:major, release:minor or release:patch label
+    name: Release label
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: At most one release label (none means a patch release)
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          found=$(jq -r '[.[] | select(test("^release:(major|minor|patch)$"))] | join(", ")' <<< "$LABELS")
+          echo "Release labels: ${found:-none (patch)}"
+          [[ $found != *,* ]] || { echo "::error::Choose one release label, not $found"; exit 1; }
   versions:
     needs: changes
     if: needs.changes.outputs.php == 'true' || needs.changes.outputs.code == 'true'
@@ -132,21 +147,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the release archive and check its layout
-        run: |
-          zip=$(scripts/package.sh)
-          unzip -Z1 "$zip" > files.txt
-          for f in passkeys_plugin.php config.json README.txt INSTALL.txt LICENSE.txt; do
-            grep -qx "plugins/passkeys/$f" files.txt || { echo "missing $f"; exit 1; }
-          done
-          if grep -v '^plugins/' files.txt; then echo "files outside plugins/"; exit 1; fi
-          if grep -E '^plugins/passkeys/(tests|scripts|packaging|\.)' files.txt; then echo "files that should not ship"; exit 1; fi
+        run: scripts/check-package.sh
   # The one check the ruleset requires: it passes only if every job above passed, for every PHP version,
   # or was skipped because the pull request changes nothing it checks (authorize and changes always run).
   # scripts/check-gates.sh (Security workflow) fails if a job is missing from this list.
   gate:
     name: Tests
     if: always()
-    needs: [authorize, changes, versions, php, coverage, browser, package]
+    needs: [authorize, changes, labels, versions, php, coverage, browser, package]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

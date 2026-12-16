@@ -56,7 +56,12 @@ See [SECURITY.md](SECURITY.md) for reporting a vulnerability and for what is che
 
 ## Releasing
 
-`scripts/release.sh X.Y.Z` from a clean `main`. It tests, tags and pushes; GitHub Actions publishes the release.
+Merging into `main` releases. The version is the last release's, bumped by the highest `release:major`,
+`release:minor` or `release:patch` label on the pull requests merged since (a patch release when none has one).
+The Release workflow commits it to `config.json`, tags and pushes it, publishes the zip, and merges the release
+back into `dev`. Merging into `dev` publishes a pre-release, `v<next version>-dev.<count>.<commit>`, with its zip.
+Neither happens when nothing that ships changed. `VERSION=1.2.3 scripts/package.sh` builds a zip locally with
+that version in its `config.json`; the version committed in `config.json` otherwise only matters to releases.
 
 ## Licenses
 

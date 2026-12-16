@@ -27,7 +27,7 @@ Weaknesses in Blesta itself belong with Blesta; in the bundled `vendor/WebAuthn`
 
 ## How the code is checked
 
-On every push and pull request (see `.github/workflows`):
+On pull requests, each check running only when the pull request changes something it covers (see `.github/workflows`):
 
 - Tests on every PHP version from 8.1 to the newest php.net supports (the list is fetched on each run): the WebAuthn ceremonies with a software authenticator, the sign-in and registration
   flows with positive and negative cases (replay, other origins, lockout, wrong portal, missing one-time password,
@@ -46,3 +46,10 @@ by the maintainer are approved automatically (`auto-approve.yml`).
 
 Each workflow ends in one gate job (`Tests`, `Security`) that passes only if all of its jobs did;
 those are the checks the `main` ruleset requires, and `scripts/check-gates.sh` keeps every job behind them.
+
+On `main` and `dev`, the tests are not rerun: they passed on the pull request. Pushes run coverage (the baseline
+pull requests are compared with), and on `main` the security checks; the weekly run repeats those and the
+dependency audits. The Release workflow builds the archive on each merge into `dev` (a pre-release) or `main`
+(a release). Only the release job can push to `main` and `dev` without a pull request: it holds the release deploy
+key, the one bypass of the branch ruleset, in the `release` environment, which runs only for `main`, and it
+pushes nothing but the version in `config.json` and the merge of that release back into `dev`.
