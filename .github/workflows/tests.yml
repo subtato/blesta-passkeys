@@ -6,15 +6,35 @@ on:
   workflow_call:
 permissions: {}
 jobs:
+  versions:
+    name: PHP versions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      php: ${{ steps.versions.outputs.php }}
+      oldest: ${{ steps.versions.outputs.oldest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: From the plugin's minimum to the newest PHP release
+        id: versions
+        run: |
+          versions=$(scripts/php-versions.sh)
+          echo "php=$versions" >> "$GITHUB_OUTPUT"
+          echo "oldest=$(jq -r 'first' <<< "$versions")" >> "$GITHUB_OUTPUT"
+          echo "Testing PHP $(jq -r 'join(", ")' <<< "$versions")" >> "$GITHUB_STEP_SUMMARY"
   php:
     name: PHP ${{ matrix.php }}
+    needs: versions
     runs-on: ubuntu-latest
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.1', '8.2', '8.3', '8.4']
+        php: ${{ fromJSON(needs.versions.outputs.php) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +53,37 @@ jobs:
         run: |
           composer install --working-dir=tests --no-interaction --no-progress
           VENDORS=$PWD/tests/vendor DB_HOST=127.0.0.1 DB_PASS=root tests/check.sh
+  coverage:
+    # On the oldest PHP, which the locked test dependencies are resolved for
+    needs: versions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      code-quality: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ needs.versions.outputs.oldest }}
+          extensions: pdo_mysql
+          tools: composer:v2
+          coverage: pcov
+      - name: Database (the runner's MySQL)
+        run: |
+          sudo systemctl start mysql
+          mysql -h 127.0.0.1 -uroot -proot -e 'CREATE DATABASE test'
+      - name: Tests with line coverage
+        run: |
+          composer install --working-dir=tests --no-interaction --no-progress
+          VENDORS=$PWD/tests/vendor DB_HOST=127.0.0.1 DB_PASS=root TESTS=coverage tests/check.sh | tee coverage.txt
+          tail -1 coverage.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52 # v1.4.4
+        with:
+          file: tests/coverage.xml
+          language: PHP
+          label: code-coverage/php
   browser:
     runs-on: ubuntu-latest
     permissions:
@@ -65,3 +116,18 @@ jobs:
           done
           ! grep -v '^plugins/' files.txt
           ! grep -E '^plugins/passkeys/(tests|scripts|packaging|\.)' files.txt
+  # The one check the ruleset requires: it passes only if every job above did, for every PHP version.
+  # scripts/check-gates.sh (Security workflow) fails if a job is missing from this list.
+  gate:
+    name: Tests
+    if: always()
+    needs: [versions, php, coverage, browser, package]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every test job passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e 'all(.[]; .result == "success")' <<< "$RESULTS" > /dev/null

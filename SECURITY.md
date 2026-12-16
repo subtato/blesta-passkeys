@@ -29,11 +29,15 @@ Weaknesses in Blesta itself belong with Blesta; in the bundled `vendor/WebAuthn`
 
 On every push and pull request (see `.github/workflows`):
 
-- Tests on PHP 8.1 to 8.4: the WebAuthn ceremonies with a software authenticator, the sign-in and registration
+- Tests on every PHP version from 8.1 to the newest php.net supports (the list is fetched on each run): the WebAuthn ceremonies with a software authenticator, the sign-in and registration
   flows with positive and negative cases (replay, other origins, lockout, wrong portal, missing one-time password,
   session fixation), redirect and name handling, randomly generated input, and the database queries on MariaDB
+- Line coverage of everything that runs without Blesta (the controllers need Blesta), uploaded to GitHub
 - Browser script tests (jsdom), including that names are never treated as HTML
 - CodeQL (JavaScript, workflows; extended queries, default setup), Semgrep (PHP, JavaScript, secrets), zizmor (workflow security)
 - `vendor/WebAuthn` compared byte for byte with the upstream release it claims to be
 - Dependency review on pull requests, `composer audit` and `npm audit`; Dependabot keeps actions and test
   dependencies current, and a weekly run reports a newer WebAuthn release
+
+Each workflow ends in one gate job (`Tests`, `Security`) that passes only if all of its jobs did;
+those are the checks the `main` ruleset requires, and `scripts/check-gates.sh` keeps every job behind them.

@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
 while IFS= read -r -d '' f; do
   out=$(php -l "$f" 2>&1) || { echo "$out"; exit 1; }
 done < <(find . -path ./tests/vendor -prune -o -path ./tests/node_modules -prune -o \( -name '*.php' -o -name '*.pdt' \) -print0)
-PLUGIN=$PWD php tests/passkeys.php
+PLUGIN=$PWD php -d pcov.directory="$PWD" "tests/${TESTS:-passkeys}.php"   # TESTS=coverage writes tests/coverage.xml

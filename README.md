@@ -44,6 +44,7 @@ Then install **Passkeys** under Settings > Plugins.
 
 ```sh
 tests/run.sh                                  # PHP tests (needs Docker); PHP=8.1 tests/run.sh for another version
+scripts/php-versions.sh                       # the PHP versions CI tests
 BLESTA=/path/to/unpacked/blesta tests/run.sh  # with Blesta's own copy of its database library
 npm ci --prefix tests && node tests/ui.js     # browser script
 scripts/check-vendor.sh                       # vendor/WebAuthn is the unmodified upstream release
