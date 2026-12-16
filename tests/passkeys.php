@@ -11,6 +11,23 @@ function check($label, $ok) { global $failures; echo ($ok ? 'ok   ' : 'FAIL ') .
 function refused(callable $f) { try { $f(); return false; } catch (\lbuchs\WebAuthn\WebAuthnException $e) { return true; } }
 function b64u($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
 
+// Every language directory must define exactly the en_us keys, with text in them
+function lang_file($path) { $lang = []; require $path; return $lang; }
+$en_us = lang_file($root . '/language/en_us/passkeys_plugin.php');
+$codes = [];
+foreach (glob($root . '/language/*/passkeys_plugin.php') as $file) {
+    $code = basename(dirname($file));
+    if ($code === 'en_us') {
+        continue;
+    }
+    $codes[] = $code;
+    $lang = lang_file($file);
+    $diff = array_merge(array_diff_key($en_us, $lang), array_diff_key($lang, $en_us));
+    $empty = array_filter($lang, function ($v) { return !is_string($v) || trim($v) === ''; });
+    check("language $code defines every en_us key and nothing more", !$diff && !$empty);
+}
+check('the languages Blesta ships out of the box are all here', count($codes) === 23 && in_array('de_de', $codes) && in_array('zh_cn', $codes) && in_array('ar_xa', $codes));
+
 // A minimal software authenticator (ES256)
 function cbor_head($major, $n) { return $n < 24 ? chr($major << 5 | $n) : ($n < 256 ? chr($major << 5 | 24) . chr($n) : chr($major << 5 | 25) . pack('n', $n)); }
 function cbor($v) {

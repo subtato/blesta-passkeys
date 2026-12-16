@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = '通行密钥';
+$lang['PasskeysPlugin.description'] = '使用通行密钥登录客户端和员工门户。';
+$lang['PasskeysPlugin.option'] = '通行密钥';
+$lang['PasskeysPlugin.login_button'] = '使用通行密钥登录';
+$lang['PasskeysPlugin.step_up_button'] = '使用通行密钥验证';
+$lang['PasskeysPlugin.intro'] = '通行密钥可通过指纹、面部或设备PIN码为您登录，无需密码或一次性验证码。密码登录仍沿用您的两步验证设置。';
+$lang['PasskeysPlugin.added'] = '已添加';
+$lang['PasskeysPlugin.last_used'] = '上次使用';
+$lang['PasskeysPlugin.never'] = '从未';
+$lang['PasskeysPlugin.delete'] = '移除';
+$lang['PasskeysPlugin.add'] = '添加通行密钥';
+$lang['PasskeysPlugin.name_field'] = '名称（例如设备名称）';
+$lang['PasskeysPlugin.password'] = '当前密码';
+$lang['PasskeysPlugin.otp'] = '一次性验证码';
+$lang['PasskeysPlugin.default_name'] = '通行密钥';
+$lang['PasskeysPlugin.!error.login'] = '该通行密钥无法为您登录。';
+$lang['PasskeysPlugin.!error.step_up'] = '该通行密钥无法验证您的访问权限。';
+$lang['PasskeysPlugin.!error.register'] = '通行密钥未添加。';
+$lang['PasskeysPlugin.!error.credentials'] = '密码或一次性验证码错误。';
+$lang['PasskeysPlugin.!error.attempts'] = '失败次数过多。请稍后再试。';

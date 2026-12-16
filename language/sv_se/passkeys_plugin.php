@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Logga in på klient- och personalportalen med en Passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Logga in med en Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Verifiera med en passkey';
+$lang['PasskeysPlugin.intro'] = 'En passkey loggar in dig med ditt fingeravtryck, ditt ansikte eller din enhets-PIN-kod, utan lösenord eller engångskod. Lösenordsinloggningar fortsätter att använda din tvåfaktorsinställning.';
+$lang['PasskeysPlugin.added'] = 'Tillagd';
+$lang['PasskeysPlugin.last_used'] = 'Senast använd';
+$lang['PasskeysPlugin.never'] = 'aldrig';
+$lang['PasskeysPlugin.delete'] = 'Ta bort';
+$lang['PasskeysPlugin.add'] = 'Tillägg en Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Namn (till exempel enheten)';
+$lang['PasskeysPlugin.password'] = 'Aktuellt lösenord';
+$lang['PasskeysPlugin.otp'] = 'Engångskod';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Den där Passkey kunde inte logga in dig.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Den där Passkey kunde inte verifiera din åtkomst.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkeyen lades inte till.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Lösenordet eller engångskoden är fel.';
+$lang['PasskeysPlugin.!error.attempts'] = 'För många misslyckade försök. Försök igen senare.';

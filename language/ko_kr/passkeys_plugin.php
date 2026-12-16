@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = '패스키';
+$lang['PasskeysPlugin.description'] = '패스키로 클라이언트 및 직원 포털에 로그인하세요.';
+$lang['PasskeysPlugin.option'] = '패스키';
+$lang['PasskeysPlugin.login_button'] = '패스키로 로그인';
+$lang['PasskeysPlugin.step_up_button'] = '패스키로 인증';
+$lang['PasskeysPlugin.intro'] = '패스키를 사용하면 비밀번호나 일회용 코드 없이 지문, 얼굴 또는 기기 PIN으로 로그인할 수 있습니다. 비밀번호 로그인은 계속해서 2단계 인증 설정을 사용합니다.';
+$lang['PasskeysPlugin.added'] = '추가됨';
+$lang['PasskeysPlugin.last_used'] = '마지막 사용';
+$lang['PasskeysPlugin.never'] = '절대 없음';
+$lang['PasskeysPlugin.delete'] = '제거';
+$lang['PasskeysPlugin.add'] = '패스키 추가';
+$lang['PasskeysPlugin.name_field'] = '이름(예: 기기)';
+$lang['PasskeysPlugin.password'] = '현재 비밀번호';
+$lang['PasskeysPlugin.otp'] = '일회용 코드';
+$lang['PasskeysPlugin.default_name'] = '패스키';
+$lang['PasskeysPlugin.!error.login'] = '해당 패스키로 로그인할 수 없습니다.';
+$lang['PasskeysPlugin.!error.step_up'] = '해당 패스키로 접근을 인증할 수 없습니다.';
+$lang['PasskeysPlugin.!error.register'] = '패스키가 추가되지 않았습니다.';
+$lang['PasskeysPlugin.!error.credentials'] = '비밀번호 또는 일회용 코드가 잘못되었습니다.';
+$lang['PasskeysPlugin.!error.attempts'] = '실패한 시도가 너무 많습니다. 나중에 다시 시도하세요.';

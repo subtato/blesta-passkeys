@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Log ind på klient- og personaleportalerne med en Passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Log ind med en Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Godkend med en Passkey';
+$lang['PasskeysPlugin.intro'] = 'En Passkey logger dig ind med dit fingeraftryk, dit ansigt eller din enheds-PIN – uden adgangskode eller engangskode. Adgangskodebaserede logins bruger stadig dine tofaktorindstillinger.';
+$lang['PasskeysPlugin.added'] = 'Tilføjet';
+$lang['PasskeysPlugin.last_used'] = 'Sidst brugt';
+$lang['PasskeysPlugin.never'] = 'aldrig';
+$lang['PasskeysPlugin.delete'] = 'Fjern';
+$lang['PasskeysPlugin.add'] = 'Tilføj en passkey';
+$lang['PasskeysPlugin.name_field'] = 'Navn (f.eks. enheden)';
+$lang['PasskeysPlugin.password'] = 'Nuværende adgangskode';
+$lang['PasskeysPlugin.otp'] = 'Engangskode';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Den Passkey kunne ikke logge dig ind.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Den Passkey kunne ikke bekræfte din adgang.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey blev ikke tilføjet.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Adgangskoden eller engangskoden er forkert.';
+$lang['PasskeysPlugin.!error.attempts'] = 'For mange mislykkede forsøg. Prøv igen senere.';

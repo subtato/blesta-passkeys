@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Kirjaudu asiakas- ja henkilöstöportaaleihin Passkeys-avaimella.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Kirjaudu sisään Passkeys-avaimella';
+$lang['PasskeysPlugin.step_up_button'] = 'Vahvista Passkeys-avaimella';
+$lang['PasskeysPlugin.intro'] = 'Passkeys-avain kirjauttaa sinut sisään sormenjälkesi, kasvosi tai laitteen PIN-koodisi avulla ilman salasanaa tai kertakäyttöistä koodia. Salasanalla tapahtuvat kirjautumiset käyttävät edelleen kaksivaiheista todennusta koskevaa asetustasi.';
+$lang['PasskeysPlugin.added'] = 'Lisätty';
+$lang['PasskeysPlugin.last_used'] = 'Viimeksi käytetty';
+$lang['PasskeysPlugin.never'] = 'ei koskaan';
+$lang['PasskeysPlugin.delete'] = 'Poista';
+$lang['PasskeysPlugin.add'] = 'Lisää Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Nimi (esimerkiksi laite)';
+$lang['PasskeysPlugin.password'] = 'Nykyinen salasana';
+$lang['PasskeysPlugin.otp'] = 'Yksittäiskäyttöinen koodi';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Kyseistä Passkey -avainta ei voitu käyttää kirjautumiseen.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Kyseistä Passkey -avainta ei voitu käyttää pääsysi vahvistamiseen.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey -avainta ei lisätty.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Salasana tai yksittäiskäyttöinen koodi on virheellinen.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Liian monta epäonnistunutta yritystä. Yritä myöhemmin uudelleen.';

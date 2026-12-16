@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Войдите в порталы клиентов и персонала с помощью Passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Войти с помощью Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Подтвердить с помощью Passkey';
+$lang['PasskeysPlugin.intro'] = 'Passkeys позволяет войти с помощью отпечатка пальца, лица или PIN-кода устройства — без пароля или одноразового кода. При входе по паролю по-прежнему будет использоваться ваша настройка двухфакторной аутентификации.';
+$lang['PasskeysPlugin.added'] = 'Добавлено';
+$lang['PasskeysPlugin.last_used'] = 'Последнее использование';
+$lang['PasskeysPlugin.never'] = 'никогда';
+$lang['PasskeysPlugin.delete'] = 'Удалить';
+$lang['PasskeysPlugin.add'] = 'Добавить Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Имя (например, устройство)';
+$lang['PasskeysPlugin.password'] = 'Текущий пароль';
+$lang['PasskeysPlugin.otp'] = 'Одноразовый код';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Этот Passkey не смог выполнить ваш вход.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Этот Passkey не смог подтвердить ваш доступ.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey не был добавлен.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Пароль или одноразовый код неверны.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Слишком много неудачных попыток. Попробуйте позже.';

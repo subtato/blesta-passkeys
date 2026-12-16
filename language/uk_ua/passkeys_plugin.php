@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Увійдіть до порталів клієнтів і персоналу за допомогою Passkeys.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Увійти за допомогою Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Підтвердити за допомогою Passkey';
+$lang['PasskeysPlugin.intro'] = 'Passkey дозволяє увійти за допомогою відбитка пальця, обличчя або PIN-коду пристрою — без пароля чи одноразового коду. При вході за паролем ваша настройка двофакторної автентифікації продовжуватиме діяти.';
+$lang['PasskeysPlugin.added'] = 'Додано';
+$lang['PasskeysPlugin.last_used'] = 'Останнє використання';
+$lang['PasskeysPlugin.never'] = 'ніколи';
+$lang['PasskeysPlugin.delete'] = 'Видалити';
+$lang['PasskeysPlugin.add'] = 'Додати Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Назва (наприклад, пристрій)';
+$lang['PasskeysPlugin.password'] = 'Поточний пароль';
+$lang['PasskeysPlugin.otp'] = 'Одноразовий код';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Цей Passkey не зміг увійти за вами.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Цей Passkey не зміг підтвердити ваш доступ.';
+$lang['PasskeysPlugin.!error.register'] = 'Passkey не було додано.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Пароль або одноразовий код неправильні.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Занадто багато невдалих спроб. Спробуйте пізніше.';

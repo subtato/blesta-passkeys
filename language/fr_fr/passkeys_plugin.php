@@ -1,0 +1,21 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Connectez-vous aux portails clients et du personnel à l\'aide d\'une Passkey.';
+$lang['PasskeysPlugin.option'] = 'Passkey';
+$lang['PasskeysPlugin.login_button'] = 'Se connecter avec une Passkey';
+$lang['PasskeysPlugin.step_up_button'] = 'Vérifier avec une Passkey';
+$lang['PasskeysPlugin.intro'] = 'Une Passkey vous connecte à l\'aide de votre empreinte digitale, de votre visage ou du code PIN de votre appareil, sans mot de passe ni code à usage unique. Les connexions par mot de passe continuent d\'utiliser votre paramètre d\'authentification à deux facteurs.';
+$lang['PasskeysPlugin.added'] = 'Ajouté';
+$lang['PasskeysPlugin.last_used'] = 'Dernier usage';
+$lang['PasskeysPlugin.never'] = 'jamais';
+$lang['PasskeysPlugin.delete'] = 'Supprimer';
+$lang['PasskeysPlugin.add'] = 'Ajouter une Passkey';
+$lang['PasskeysPlugin.name_field'] = 'Nom (par exemple, l\'appareil)';
+$lang['PasskeysPlugin.password'] = 'Mot de passe actuel';
+$lang['PasskeysPlugin.otp'] = 'Code à usage unique';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'Cette Passkey n\'a pas pu vous connecter.';
+$lang['PasskeysPlugin.!error.step_up'] = 'Cette Passkey n\'a pas pu vérifier votre accès.';
+$lang['PasskeysPlugin.!error.register'] = 'La Passkey n\'a pas été ajoutée.';
+$lang['PasskeysPlugin.!error.credentials'] = 'Le mot de passe ou le code à usage unique est incorrect.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Trop de tentatives infructueuses. Réessayez plus tard.';
