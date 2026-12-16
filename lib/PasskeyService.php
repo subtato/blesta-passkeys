@@ -97,6 +97,72 @@ class PasskeyService
     }
 
     /**
+     * A challenge for Blesta's step up (the admin portal's superuser mode), which otherwise asks
+     * for the password, or the one-time password if the user has one
+     *
+     * @return stdClass|null Options for navigator.credentials.get(), null if the user has no passkey here
+     */
+    public function stepUpOptions($user_id)
+    {
+        $ids = [];
+        foreach ($this->credentials->getAll($user_id, $this->ceremony->rpId()) as $passkey) {
+            $ids[] = base64_decode($passkey->credential_id);
+        }
+        if (!$ids) {
+            return null;
+        }
+        [$options, $pending] = $this->ceremony->stepUpOptions($user_id, $ids);
+        $this->session->write('passkeys_step_up', $pending);
+
+        return $options;
+    }
+
+    /**
+     * Verifies a signed step up challenge and opens step up access for $ttl seconds, as Blesta
+     * does after the password or one-time password. Failures count toward the login lockout.
+     *
+     * @param int $user_id The signed in user
+     * @param array $response Raw bytes: id, client_data, authenticator_data, signature, user_handle
+     * @return string|null Null if access was opened, otherwise the error: attempts or failed
+     */
+    public function stepUp($user_id, array $response, $ip_address, $ttl)
+    {
+        $pending = $this->take('passkeys_step_up');
+        if (!is_array($pending) || ($pending['user_id'] ?? null) !== (int) $user_id) {
+            return 'failed';
+        }
+        if (!$this->users->validateUserLoginAttempts($user_id, $ip_address)) {
+            return 'attempts';
+        }
+
+        // Only the signed in user's own passkey will do
+        $passkey = $this->credentials->getByCredentialId($this->bytes($response, 'id'), $this->ceremony->rpId());
+        try {
+            if (!$passkey || (int) $passkey->user_id !== (int) $user_id) {
+                throw new Exception('not a passkey of this user');
+            }
+            $sign_count = $this->ceremony->verifyLogin(
+                $pending,
+                $passkey,
+                $this->bytes($response, 'client_data'),
+                $this->bytes($response, 'authenticator_data'),
+                $this->bytes($response, 'signature'),
+                $this->bytes($response, 'user_handle')
+            );
+        } catch (Throwable $e) {
+            error_log('passkeys: step up refused for user ' . $user_id . ': ' . $e->getMessage());
+            ($this->log)($user_id, 'failure');
+
+            return 'failed';
+        }
+
+        $this->credentials->used($passkey->id, $sign_count);
+        $this->session->write('blesta_step_up', time() + (int) $ttl);
+
+        return null;
+    }
+
+    /**
      * Asks for the password (and one-time password, if the user has one) again before issuing
      * a registration challenge: a new passkey is a permanent way in.
      *

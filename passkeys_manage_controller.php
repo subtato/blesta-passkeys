@@ -15,9 +15,18 @@ class PasskeysManageController extends PasskeysController
         $this->requireLogin();
 
         // requireLogin() does not say which portal, or whose passkeys these would be
-        $session_key = $this->portal === 'admin' ? 'blesta_staff_id' : 'blesta_client_id';
-        $impersonating = $this->portal === 'client' && $this->Session->read('blesta_staff_id') > 0;
-        if (!($this->Session->read('blesta_id') > 0) || !($this->Session->read($session_key) > 0) || $impersonating) {
+        $user_id = $this->Session->read('blesta_id');
+        if ($this->portal === 'admin') {
+            $allowed = $user_id > 0 && $this->Session->read('blesta_staff_id') > 0;
+        } else {
+            // The session is shared with the staff portal, so a staff ID may be present for a real
+            // client sign in; staff viewing a client keep their own user ID, which is not the client's
+            $this->uses(['Clients']);
+            $client = $user_id > 0 ? $this->Clients->getByUserId($user_id) : null;
+            $client_id = $this->Session->read('blesta_client_id');
+            $allowed = $client && $client_id > 0 && $client->id == $client_id;
+        }
+        if (!$allowed) {
             $this->redirect($this->portal === 'admin' ? $this->admin_uri : $this->client_uri);
         }
     }

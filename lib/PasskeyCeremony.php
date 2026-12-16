@@ -94,7 +94,22 @@ class PasskeyCeremony
     }
 
     /**
-     * @param array|mixed $pending The state from loginOptions()
+     * A challenge for a signed in user to confirm it is still them (Blesta's step up, the admin
+     * portal's superuser mode). Only their own passkeys are offered: the user is already known.
+     *
+     * @param array $credential_ids Raw IDs of the user's passkeys
+     * @return array [options for navigator.credentials.get(), pending state to keep in the session]
+     */
+    public function stepUpOptions($user_id, array $credential_ids)
+    {
+        $webauthn = $this->webauthn();
+        $args = $webauthn->getGetArgs($credential_ids, self::TTL, true, true, true, true, true, true);
+
+        return [$args, $this->pending($webauthn, ['user_id' => (int) $user_id])];
+    }
+
+    /**
+     * @param array|mixed $pending The state from loginOptions() or stepUpOptions()
      * @param stdClass $passkey The stored passkey the browser named
      * @return int The new signature counter
      * @throws Exception

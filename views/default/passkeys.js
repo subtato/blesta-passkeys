@@ -31,8 +31,11 @@
         return error.name === 'Error' ? error.message : config.failed;
     }
 
-    if (config.mode === 'login') {
-        var password = document.querySelector('form input[type="password"]');
+    // The login page, and the superuser (step up) page, which asks for the password or one-time password
+    if (config.mode === 'login' || config.mode === 'stepup') {
+        var stepUp = config.mode === 'stepup';
+        var password = document.querySelector(stepUp
+            ? 'form input[name="password"], form input[name="stepup_password"]' : 'form input[type="password"]');
         if (!password) {
             return;
         }
@@ -49,18 +52,24 @@
         button.addEventListener('click', function () {
             button.disabled = true;
             error.textContent = '';
-            post('options', {portal: config.portal}).then(function (result) {
+            post(stepUp ? 'upoptions' : 'options', stepUp ? {} : {portal: config.portal}).then(function (result) {
                 var options = result.options.publicKey;
                 options.challenge = decode(options.challenge);
+                (options.allowCredentials || []).forEach(function (item) { item.id = decode(item.id); });
                 return navigator.credentials.get({publicKey: options});
             }).then(function (credential) {
-                return post('verify', {
+                var response = {
                     id: encode(credential.rawId),
                     client_data: encode(credential.response.clientDataJSON),
                     authenticator_data: encode(credential.response.authenticatorData),
                     signature: encode(credential.response.signature),
                     user_handle: encode(credential.response.userHandle)
-                });
+                };
+                if (stepUp) {
+                    // The settings page that asked for verification, as Blesta's own form returns to it
+                    response.uri = new URLSearchParams(window.location.search).get('uri') || '';
+                }
+                return post(stepUp ? 'up' : 'verify', response);
             }).then(function (result) {
                 window.location.assign(result.redirect);
             }).catch(function (e) {

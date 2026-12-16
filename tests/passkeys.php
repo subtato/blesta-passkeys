@@ -259,11 +259,87 @@ $f = flow('inactive', null);
 enrol($f, $alice);
 check('sign in: suspended client refused', $f->service->login(assertion($f), 'ip', 1) === null && !isset($f->session->data['blesta_id']));
 
+// Step up (the admin portal's superuser mode)
+[$up_args, $up_pending] = $c->stepUpOptions(7, [$cred_id]);
+check('step up: challenge names only the given passkeys', count($up_args->publicKey->allowCredentials) === 1
+    && $up_args->publicKey->allowCredentials[0]->id->getBinaryString() === $cred_id && $up_pending['user_id'] === 7);
+check('step up: user verification required', $up_args->publicKey->userVerification === 'required');
+function step_up_response($f, array $o = []) {
+    $pending = $f->session->data['passkeys_step_up'] ?? ['challenge' => base64_encode(random_bytes(32))];
+    $client = client('webauthn.get', $pending, $o['origin'] ?? 'https://billing.example');
+    $auth = auth_data($o['flags'] ?? (UP | UV), 0);
+    return ['id' => $o['id'] ?? $GLOBALS['cred_id'], 'client_data' => $client, 'authenticator_data' => $auth,
+        'signature' => $o['signature'] ?? sign($auth, $client), 'user_handle' => $o['handle'] ?? '7'];
+}
+$f = flow(null, 'active');
+enrol($f, $alice);
+$f->session->data = ['blesta_id' => 7, 'blesta_staff_id' => 2];
+$f->log = [];
+check('step up: challenge issued', isset($f->service->stepUpOptions(7)->publicKey) && $f->session->data['passkeys_step_up']['user_id'] === 7);
+$response = step_up_response($f);
+$before = time();
+check('step up: own passkey accepted', $f->service->stepUp(7, $response, 'ip', 1800) === null);
+check('step up: access opened for the session lifetime', ($f->session->data['blesta_step_up'] ?? 0) >= $before + 1800
+    && $f->session->data['blesta_step_up'] <= time() + 1800);
+check('step up: challenge removed, use recorded, nothing logged as a sign in',
+    !isset($f->session->data['passkeys_step_up']) && reset($f->creds->rows)->used === 1 && $f->log === []);
+check('step up: signed in session otherwise untouched', $f->session->data['blesta_staff_id'] === 2 && $f->session->regenerated === 0);
+unset($f->session->data['blesta_step_up']);
+check('step up: replayed response refused', $f->service->stepUp(7, $response, 'ip', 1800) === 'failed' && !isset($f->session->data['blesta_step_up']));
+
+$f = flow(null, 'active');
+check('step up: no challenge for a user without passkeys', $f->service->stepUpOptions(7) === null && !isset($f->session->data['passkeys_step_up']));
+
+$step_up_cases = [
+    'bad signature' => [['signature' => random_bytes(72)], true],
+    'other origin' => [['origin' => 'https://evil.example'], true],
+    'no user verification' => [['flags' => UP], true],
+    'unknown passkey' => [['id' => random_bytes(32)], true],
+];
+foreach ($step_up_cases as $label => [$o, $counted]) {
+    $f = flow(null, 'active');
+    enrol($f, $alice);
+    $f->log = [];
+    $f->service->stepUpOptions(7);
+    $result = $f->service->stepUp(7, step_up_response($f, $o), 'ip', 1800);
+    check("step up: $label refused and counted", $result === 'failed' && !isset($f->session->data['blesta_step_up']) && $f->log === ['7 failure']);
+}
+
+// Bob (user 8) is signed in; alice's passkey must not open step up for him
+$f = flow(null, 'active');
+enrol($f, $alice);
+$f->creds->add(8, 'billing.example', ['credential_id' => random_bytes(32), 'public_key' => 'x', 'sign_count' => 0], 'Bob');
+$f->log = [];
+$f->service->stepUpOptions(8);
+check("step up: another user's passkey refused and counted", $f->service->stepUp(8, step_up_response($f, ['handle' => '']), 'ip', 1800) === 'failed'
+    && !isset($f->session->data['blesta_step_up']) && $f->log === ['8 failure']);
+$f->service->stepUpOptions(7);
+check('step up: challenge issued to another user refused', $f->service->stepUp(8, step_up_response($f), 'ip', 1800) === 'failed'
+    && !isset($f->session->data['blesta_step_up']));
+
+$f = flow(null, 'active');
+enrol($f, $alice);
+$f->log = [];
+$f->service->stepUpOptions(7);
+$f->users->throttled = true;
+check('step up: locked out user refused without checking the signature', $f->service->stepUp(7, step_up_response($f), 'ip', 1800) === 'attempts'
+    && !isset($f->session->data['blesta_step_up']) && !$f->log && reset($f->creds->rows)->used === 0);
+
+$f = flow(null, 'active');
+enrol($f, $alice);
+$f->users->calls = [];
+check('step up: without a challenge refused, nothing looked up', $f->service->stepUp(7, step_up_response($f), 'ip', 1800) === 'failed'
+    && !$f->users->calls && !isset($f->session->data['blesta_step_up']));
+check('step up: a sign in challenge cannot be used', $f->service->stepUp(7, assertion($f, 'admin'), 'ip', 1800) === 'failed'
+    && !isset($f->session->data['blesta_step_up']));
+$f->service->stepUpOptions(7);
+check('step up: its challenge cannot sign in', $f->service->login(step_up_response($f), 'ip', 1) === null && !isset($f->session->data['blesta_id']));
+
 // Random input never signs anyone in, and never escapes as an error
 set_error_handler(function ($no, $msg) { throw new ErrorException($msg, 0, $no); });
 $f = flow();
 enrol($f, $alice);
-$escaped = 0; $signed_in = 0;
+$escaped = 0; $signed_in = 0; $stepped_up = 0;
 for ($i = 0; $i < 300; $i++) {
     $junk = function () { $n = random_int(0, 300); return $n ? random_bytes($n) : ''; };
     $response = ['id' => $i % 3 ? $GLOBALS['cred_id'] : $junk(), 'client_data' => $i % 2 ? $junk() : json_encode(['type' => 'webauthn.get', 'challenge' => b64u($junk()), 'origin' => 'https://billing.example']),
@@ -271,9 +347,12 @@ for ($i = 0; $i < 300; $i++) {
     $f->service->loginOptions('client');
     try { $signed_in += $f->service->login($response, 'ip', 1) === null ? 0 : 1; } catch (Throwable $e) { $escaped++; }
     try { $f->service->registrationOptions($alice, 'right', null, 'ip'); $f->service->register(7, ['client_data' => $junk(), 'attestation' => $junk()], $junk(), 'P'); } catch (Throwable $e) { $escaped++; }
+    $f->service->stepUpOptions(7);
+    try { $stepped_up += $f->service->stepUp(7, $response, 'ip', 60) === null ? 1 : 0; } catch (Throwable $e) { $escaped++; }
 }
 restore_error_handler();
 check('fuzz: 300 random sign ins refused', $signed_in === 0 && !isset($f->session->data['blesta_id']));
+check('fuzz: 300 random step ups refused', $stepped_up === 0 && !isset($f->session->data['blesta_step_up']));
 check('fuzz: no error escaped', $escaped === 0);
 check('fuzz: no passkey stored from random input', count($f->creds->rows) === 1);
 
@@ -296,19 +375,20 @@ foreach ([[" Work laptop ", 'Work laptop'], ["a\u{202E}b\x07", 'a b'], ['', 'D']
 
 // The table and queries, with Blesta's own database library on a real MariaDB
 require getenv('VENDORS') . '/autoload.php';
-class Plugin { public $Input; public $Record; public $Users; public $PasskeysCredentials; public $Actions; }
+class Plugin { public $Input; public $Record; public $Users; public $Clients; public $PasskeysCredentials; public $Actions; }
 class AppModel { public $Record; }
 class Loader {
     public static function loadComponents($o, $c) { $o->Record = $GLOBALS['record']; }
     public static function loadModels($o, $m) {
         $o->Users = new Fake(['get' => function () { return (object) ['two_factor_mode' => 'totp']; }]);
+        $o->Clients = new Fake(['getByUserId' => function ($id) { return $id == 7 ? (object) ['id' => 3] : false; }]);
         $o->Actions = $GLOBALS['actions'] ?? null;
         if (!empty($GLOBALS['real_credentials'])) {
             $o->PasskeysCredentials = $GLOBALS['real_credentials'];
             return;
         }
         $o->PasskeysCredentials = new Fake(['getAll' => function () {
-            return [(object) ['id' => '4', 'name' => '</script><b>', 'date_added' => '2026-01-02 03:04:05', 'date_last_used' => null]];
+            return !empty($GLOBALS['no_passkeys']) ? [] : [(object) ['id' => '4', 'name' => '</script><b>', 'date_added' => '2026-01-02 03:04:05', 'date_last_used' => null]];
         }]);
     }
 }
@@ -383,9 +463,19 @@ check('staff account form gets setup', strpos((string) $page('admin_myinfo', nul
 check('client account form gets setup', strpos((string) $page('client_main', 'edit', $client), '"mode":"settings","portal":"client"') !== false);
 check('passkey names cannot end the script', substr_count($page('admin_myinfo', null, $staff), '</script>') === 1);
 check('nothing when signed out', !$page('admin_myinfo', null, []) && !$page('client_main', 'edit', []));
-check('nothing for staff viewing as a client', !$page('client_main', 'edit', $staff + $client));
+check('nothing for staff viewing as a client', !$page('client_main', 'edit', ['blesta_id' => 9, 'blesta_staff_id' => 2, 'blesta_client_id' => 3]));
+check('client signed in alongside a staff sign in still gets setup', strpos((string) $page('client_main', 'edit', ['blesta_staff_id' => 2] + $client), '"mode":"settings","portal":"client"') !== false);
+check("nothing in another client's account", !$page('client_main', 'edit', ['blesta_id' => 7, 'blesta_client_id' => 4]));
+check('nothing for a user who is not a client', !$page('client_main', 'edit', ['blesta_id' => 8, 'blesta_client_id' => 3]));
 check('nothing on other pages', !$page('client_main', 'index', $client) && !$page('admin_myinfo', 'recent', $staff));
 check('nothing on plugin pages', !$page('admin_login', 'index', [], 'other'));
+check('superuser page offers a passkey to staff', strpos((string) $page('admin_login', 'up', $staff), '"mode":"stepup","portal":"admin"') !== false
+    && strpos($page('admin_login', 'up', $staff), '"url":"\\/admin\\/plugin\\/passkeys\\/admin_main\\/"') !== false);
+check('superuser page: nothing when signed out or as a client', !$page('admin_login', 'up', []) && !$page('admin_login', 'up', $client));
+$GLOBALS['no_passkeys'] = true;
+check('superuser page: nothing for staff without a passkey', !$page('admin_login', 'up', $staff));
+check('account form still offers setup to staff without a passkey', (bool) $page('admin_myinfo', null, $staff));
+unset($GLOBALS['no_passkeys']);
 
 echo $failures ? "$failures FAILED\n" : "all passed\n";
 exit($failures ? 1 : 0);
