@@ -14,6 +14,11 @@ jobs:
     uses: ./.github/workflows/authorize.yml
     permissions:
       contents: read
+  changes:
+    needs: authorize
+    uses: ./.github/workflows/changes.yml
+    permissions:
+      contents: read
   semgrep:
     # Not behind authorize: it only reads the code, never runs it, and the ruleset needs its
     # "Semgrep OSS" code scanning results on every pull request (as CodeQL's default setup does)
@@ -43,7 +48,8 @@ jobs:
           sarif_file: semgrep.sarif
           category: semgrep
   workflows:
-    needs: authorize
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
     # zizmor: unsafe patterns in these GitHub Actions workflows
     runs-on: ubuntu-latest
     permissions:
@@ -57,7 +63,9 @@ jobs:
       - name: Every job is behind its workflow's required check
         run: scripts/check-gates.sh
   dependencies:
-    needs: authorize
+    needs: changes
+    # Every pull request that changes a dependency, and the weekly run, which finds newly published vulnerabilities
+    if: needs.changes.outputs.dependencies == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,7 +97,7 @@ jobs:
   gate:
     name: Security
     if: always()
-    needs: [authorize, semgrep, workflows, dependencies, dependency-review]
+    needs: [authorize, changes, semgrep, workflows, dependencies, dependency-review]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -98,4 +106,5 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
-          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS" > /dev/null
+          jq -e '.authorize.result == "success" and .changes.result == "success"
+            and all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS" > /dev/null
