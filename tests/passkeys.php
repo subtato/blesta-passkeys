@@ -1,0 +1,122 @@
+<?php
+// Tests for plugin/passkeys that need no Blesta license. Run with tests/run.sh.
+$root = getenv('PLUGIN');
+require $root . '/lib/PasskeyCeremony.php';
+require $root . '/lib/PasskeyAccess.php';
+
+$failures = 0;
+function check($label, $ok) { global $failures; echo ($ok ? 'ok   ' : 'FAIL ') . $label . "\n"; $failures += $ok ? 0 : 1; }
+function refused(callable $f) { try { $f(); return false; } catch (\lbuchs\WebAuthn\WebAuthnException $e) { return true; } }
+function b64u($s) { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+
+// A minimal software authenticator (ES256)
+function cbor_head($major, $n) { return $n < 24 ? chr($major << 5 | $n) : ($n < 256 ? chr($major << 5 | 24) . chr($n) : chr($major << 5 | 25) . pack('n', $n)); }
+function cbor($v) {
+    if (is_int($v)) return $v >= 0 ? cbor_head(0, $v) : cbor_head(1, -1 - $v);
+    if ($v instanceof Bytes) return cbor_head(2, strlen($v->s)) . $v->s;
+    if (is_string($v)) return cbor_head(3, strlen($v)) . $v;
+    $out = cbor_head(5, count($v));
+    foreach ($v as $k => $item) $out .= cbor($k) . cbor($item);
+    return $out;
+}
+class Bytes { public $s; public function __construct($s) { $this->s = $s; } }
+$key = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+$ec = openssl_pkey_get_details($key)['ec'];
+$cred_id = random_bytes(32);
+function client($type, $pending, $origin = 'https://billing.example') {
+    return json_encode(['type' => $type, 'challenge' => b64u(base64_decode($pending['challenge'])), 'origin' => $origin, 'crossOrigin' => false]);
+}
+function auth_data($flags, $count, $rp = 'billing.example') { return hash('sha256', $rp, true) . chr($flags) . pack('N', $count); }
+function attestation($flags, $rp = 'billing.example') {
+    global $ec, $cred_id;
+    $cose = cbor([1 => 2, 3 => -7, -1 => 1, -2 => new Bytes(str_pad($ec['x'], 32, "\0", STR_PAD_LEFT)), -3 => new Bytes(str_pad($ec['y'], 32, "\0", STR_PAD_LEFT))]);
+    $data = auth_data($flags | 0x40, 0, $rp) . str_repeat("\0", 16) . pack('n', strlen($cred_id)) . $cred_id . $cose;
+    return cbor(['fmt' => 'none', 'attStmt' => [], 'authData' => new Bytes($data)]);
+}
+function sign($auth, $client) { global $key; openssl_sign($auth . hash('sha256', $client, true), $sig, $key, OPENSSL_ALGO_SHA256); return $sig; }
+
+$c = new PasskeyCeremony('billing.example', 'Test');
+const UP = 0x01, UV = 0x04;
+
+[, $reg] = $c->registrationOptions(7, 'alice', []);
+$stored = $c->verifyRegistration($reg, 7, client('webauthn.create', $reg), attestation(UP | UV));
+check('registration stores the credential', $stored['credential_id'] === $cred_id && strpos($stored['public_key'], 'PUBLIC KEY') !== false);
+check('registration: other user refused', refused(function () use ($c, $reg) { $c->verifyRegistration($reg, 8, client('webauthn.create', $reg), attestation(UP | UV)); }));
+check('registration: without user verification refused', refused(function () use ($c, $reg) { $c->verifyRegistration($reg, 7, client('webauthn.create', $reg), attestation(UP)); }));
+check('registration: wrong RP refused', refused(function () use ($c, $reg) { $c->verifyRegistration($reg, 7, client('webauthn.create', $reg), attestation(UP | UV, 'evil.example')); }));
+
+$passkey = (object) ['user_id' => 7, 'public_key' => $stored['public_key'], 'sign_count' => 0];
+[, $p] = $c->loginOptions('client');
+$login = function (array $o = []) use ($c, $p, $passkey) {
+    $client = client($o['type'] ?? 'webauthn.get', $o['signed_for'] ?? $p, $o['origin'] ?? 'https://billing.example');
+    $auth = auth_data($o['flags'] ?? (UP | UV), $o['count'] ?? 0, $o['rp'] ?? 'billing.example');
+    $sig = $o['signature'] ?? sign($auth, $client);
+    return $c->verifyLogin(array_key_exists('pending', $o) ? $o['pending'] : $p, $o['passkey'] ?? $passkey, $client, $auth, $sig, $o['handle'] ?? '7');
+};
+check('valid sign in accepted', $login() === 0);
+check('counter advances', $login(['count' => 5]) === 5);
+$bad = [
+    'no pending challenge' => ['pending' => ''],
+    'expired challenge' => ['pending' => ['expires' => time() - 1] + $p],
+    'different challenge' => ['signed_for' => ['challenge' => base64_encode(random_bytes(32))]],
+    'subdomain origin' => ['origin' => 'https://a.billing.example'],
+    'lookalike origin' => ['origin' => 'https://evilbilling.example'],
+    'http origin' => ['origin' => 'http://billing.example'],
+    'no user verification' => ['flags' => UP],
+    'no user presence' => ['flags' => UV],
+    'wrong RP' => ['rp' => 'evil.example'],
+    'wrong type' => ['type' => 'webauthn.create'],
+    'bad signature' => ['signature' => random_bytes(70)],
+    'other user handle' => ['handle' => '8'],
+    'counter replay' => ['count' => 3, 'passkey' => (object) (['sign_count' => 3] + (array) $passkey)],
+];
+foreach ($bad as $label => $o) check("sign in: $label refused", refused(function () use ($login, $o) { $login($o); }));
+
+// Who may sign in where
+class Fake { private $f; public function __construct(array $f) { $this->f = $f; } public function __call($n, $a) { return $this->f[$n](...$a); } }
+function access($client_status, $staff_status, $groups = [1], $client_company = 1) {
+    return new PasskeyAccess(
+        new Fake(['get' => function ($id) { return $id == 7 ? (object) ['id' => 7] : false; }]),
+        new Fake(['getByUserId' => function () use ($client_status) { return $client_status ? (object) ['id' => 3, 'status' => $client_status, 'client_group_id' => 1] : false; }]),
+        new Fake(['get' => function () use ($client_company) { return (object) ['company_id' => $client_company]; }]),
+        new Fake(['getByUserId' => function () use ($staff_status) { return $staff_status ? (object) ['id' => 2, 'status' => $staff_status] : false; }]),
+        new Fake(['getUsersGroups' => function () use ($groups) { return array_map(function ($g) { return (object) ['company_id' => $g]; }, $groups); }])
+    );
+}
+check('active client', access('active', null)->sessionFor(7, 'client', 1) === ['blesta_id' => 7, 'blesta_company_id' => 1, 'blesta_client_id' => 3]);
+check('inactive client refused', access('inactive', null)->sessionFor(7, 'client', 1) === false);
+check('client of another company refused', access('active', null, [], 2)->sessionFor(7, 'client', 1) === false);
+check('client cannot enter admin', access('active', null)->sessionFor(7, 'admin', 1) === false);
+check('staff cannot enter client portal', access(null, 'active')->sessionFor(7, 'client', 1) === false);
+check('active staff', access(null, 'active')->sessionFor(7, 'admin', 1) === ['blesta_id' => 7, 'blesta_company_id' => 1, 'blesta_staff_id' => 2]);
+check('inactive staff refused', access(null, 'inactive')->sessionFor(7, 'admin', 1) === false);
+check('staff without a group refused', access(null, 'active', [])->sessionFor(7, 'admin', 1) === false);
+check('deleted user refused', access('active', 'active')->sessionFor(9, 'admin', 1) === false);
+
+// The table and queries, with Blesta's own database library on a real MariaDB
+require getenv('VENDORS') . '/autoload.php';
+class Plugin { public $Input; }
+class AppModel { public $Record; }
+class Loader { public static function loadComponents($o, $c) { $o->Record = $GLOBALS['record']; } }
+$GLOBALS['record'] = new \Minphp\Record\Record(['driver' => 'mysql', 'host' => getenv('DB_HOST'), 'database' => 'test', 'user' => 'root', 'pass' => 'test', 'options' => []]);
+$GLOBALS['record']->setFetchMode(PDO::FETCH_OBJ);
+require $root . '/passkeys_plugin.php';
+require $root . '/models/passkeys_credentials.php';
+(new ReflectionClass('PasskeysPlugin'))->newInstanceWithoutConstructor()->install(1);
+$m = new PasskeysCredentials();
+$m->Record = $GLOBALS['record'];
+$m->add(7, 'billing.example', $stored, 'Laptop');
+$row = $m->getByCredentialId($cred_id, 'billing.example');
+check('stored and found', $row && $row->user_id == 7 && base64_decode($row->credential_id) === $cred_id && $row->public_key === $stored['public_key']);
+check('not found for another RP', !$m->getByCredentialId($cred_id, 'other.example'));
+$m->used($row->id, 9);
+check('use recorded', $m->getAll(7, 'billing.example')[0]->sign_count == 9);
+$m->delete($row->id, 8);
+check("another user cannot delete it", count($m->getAll(7, 'billing.example')) === 1);
+$m->delete($row->id, 7);
+check('owner can delete it', count($m->getAll(7, 'billing.example')) === 0);
+(new ReflectionClass('PasskeysPlugin'))->newInstanceWithoutConstructor()->uninstall(1, true);
+check('uninstall drops the table', !$GLOBALS['record']->query("SHOW TABLES LIKE 'passkeys'")->fetch());
+
+echo $failures ? "$failures FAILED\n" : "all passed\n";
+exit($failures ? 1 : 0);

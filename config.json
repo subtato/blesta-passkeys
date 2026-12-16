@@ -1,0 +1,6 @@
+{
+    "version": "1.0.0",
+    "name": "PasskeysPlugin.name",
+    "description": "PasskeysPlugin.description",
+    "authors": [{"name": "subtato", "url": "https://github.com/subtato/blesta-passkeys"}]
+}

@@ -1,0 +1,19 @@
+<?php
+$lang['PasskeysPlugin.name'] = 'Passkeys';
+$lang['PasskeysPlugin.description'] = 'Sign in to the client and staff portals with a passkey.';
+$lang['PasskeysPlugin.nav'] = 'Passkeys';
+$lang['PasskeysPlugin.login_button'] = 'Sign in with a passkey';
+$lang['PasskeysPlugin.intro'] = 'A passkey signs you in with your fingerprint, face or device PIN, without a password or one-time code.';
+$lang['PasskeysPlugin.added'] = 'Added';
+$lang['PasskeysPlugin.last_used'] = 'Last used';
+$lang['PasskeysPlugin.never'] = 'never';
+$lang['PasskeysPlugin.delete'] = 'Remove';
+$lang['PasskeysPlugin.add'] = 'Add a passkey';
+$lang['PasskeysPlugin.name_field'] = 'Name (for example, the device)';
+$lang['PasskeysPlugin.password'] = 'Current password';
+$lang['PasskeysPlugin.otp'] = 'One-time code';
+$lang['PasskeysPlugin.default_name'] = 'Passkey';
+$lang['PasskeysPlugin.!error.login'] = 'That passkey could not sign you in.';
+$lang['PasskeysPlugin.!error.register'] = 'The passkey was not added.';
+$lang['PasskeysPlugin.!error.credentials'] = 'The password or one-time code is wrong.';
+$lang['PasskeysPlugin.!error.attempts'] = 'Too many failed attempts. Try again later.';

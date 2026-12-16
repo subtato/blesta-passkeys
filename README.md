@@ -1,0 +1,49 @@
+# Passkeys for Blesta
+
+Sign in to the Blesta client and staff portals with a passkey (WebAuthn).
+
+> **Status: early.** The WebAuthn checks, sign-in rules and database queries have automated tests, but the plugin
+> has not yet been run end to end inside a live Blesta, and it has not had an independent security review. Try it
+> on a staging install first.
+
+## What it does
+
+- Adds "Sign in with a passkey" to the client and staff login pages.
+- Adds a "Passkeys" page to both portals for adding and removing your own passkeys.
+- A passkey replaces the password **and** the one-time password, so user verification (fingerprint, face or PIN)
+  is always required. Password login is unchanged.
+- Adding a passkey asks for the current password (and one-time password, if enabled) again.
+
+## Requirements
+
+Blesta 6.0 (written against 6.0.6), PHP 8, and HTTPS. Passkeys are bound to the company's hostname as set in
+Blesta, so the portals must be visited on that hostname.
+
+## Install
+
+```sh
+cd /path/to/blesta/plugins
+git clone https://github.com/subtato/blesta-passkeys passkeys
+```
+
+Then install **Passkeys** under Settings > Plugins.
+
+## Worth knowing
+
+- Blesta has no hook for other sign-in methods, so the plugin builds the session itself, mirroring Blesta's own
+  login (`lib/PasskeyAccess.php`, `controllers/main.php`). Recheck it after upgrading Blesta.
+- Changing or resetting a password does **not** remove passkeys. If an account is compromised, remove them on the
+  Passkeys page (or delete the user's rows from the `passkeys` table).
+- No email is sent when a passkey is added.
+- Login captchas do not apply to passkey sign-in. Failed attempts count toward Blesta's login lockout.
+
+## Tests
+
+```sh
+BLESTA=/path/to/unpacked/blesta tests/run.sh
+```
+
+## Licenses
+
+GPL-3.0 (see `LICENSE`). Includes [lbuchs/WebAuthn](https://github.com/lbuchs/WebAuthn) 2.2.0, MIT licensed, in
+`vendor/WebAuthn`. Blesta itself is commercial software and is not included.
