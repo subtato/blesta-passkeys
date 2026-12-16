@@ -1,11 +1,12 @@
 name: Tests
+# Pull requests. On main only coverage runs, as the baseline the ruleset's coverage rule compares pull requests
+# with; the tests themselves ran on the pull request. Packaging and publishing are the Release workflow's.
 on:
   push:
     branches: [main]
   pull_request:
     # labeled and unlabeled: adding or removing automation-approved reruns the checks
     types: [opened, synchronize, reopened, labeled, unlabeled]
-  workflow_call:
 permissions: {}
 jobs:
   authorize:
@@ -132,14 +133,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the release archive and check its layout
-        run: |
-          zip=$(scripts/package.sh)
-          unzip -Z1 "$zip" > files.txt
-          for f in passkeys_plugin.php config.json README.txt INSTALL.txt LICENSE.txt; do
-            grep -qx "plugins/passkeys/$f" files.txt || { echo "missing $f"; exit 1; }
-          done
-          if grep -v '^plugins/' files.txt; then echo "files outside plugins/"; exit 1; fi
-          if grep -E '^plugins/passkeys/(tests|scripts|packaging|\.)' files.txt; then echo "files that should not ship"; exit 1; fi
+        run: scripts/check-package.sh
   # The one check the ruleset requires: it passes only if every job above passed, for every PHP version,
   # or was skipped because the pull request changes nothing it checks (authorize and changes always run).
   # scripts/check-gates.sh (Security workflow) fails if a job is missing from this list.
